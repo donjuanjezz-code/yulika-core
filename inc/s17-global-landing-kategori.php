@@ -3,12 +3,13 @@
 /* ===== Yulika: Landing page = kategori (Occasion, Arrangement, Budget, Flower) — 2 kolom di HP, huruf besar ===== */
 
 function yk_lp_groups() {
-	return array(
+	/* 7 Des 2026: bisa disaring modul lain (kategori musiman disembunyikan / grup musiman ditambahkan) */
+	return apply_filters( 'yk_lp_groups', array(
 		array( 'occasion', 'Shop by Occasion', 'Flowers for every moment that matters', 'yk-c5', array( 'birthday', 'love-anniversary', 'graduation', 'sympathy-condolences', 'congratulations', 'new-baby-get-well', 'wedding-engagement', 'lebaran', 'chinese-new-year', 'christmas' ) ),
 		array( 'arrangement', 'Shop by Arrangement', 'Bouquets, centrepieces, boards and gift sets', 'yk-c6', array( 'bouquet', 'table-arrangements', 'flower-boards', 'standing-flowers', 'flower-boxes-baskets', 'hampers' ) ),
 		array( 'budget', 'Shop by Budget', 'Beautiful choices for every budget', 'yk-c4', array( 'budget-dibawah-500-ribu', 'budget-500-ribu-1-juta', 'budget-1-2-juta', 'budget-2-juta-keatas' ) ),
 		array( 'flower', 'Shop by Flower', 'Choose your favourite bloom', 'yk-c6', array( 'rose', 'lily', 'carnation', 'orchid', 'tulips', 'sunflower' ) ),
-	);
+	) );
 }
 
 /* Data tiap kategori: jumlah produk, harga termurah, foto (produk terlaris yang belum dipakai di grup yang sama). Cache 6 jam. */
