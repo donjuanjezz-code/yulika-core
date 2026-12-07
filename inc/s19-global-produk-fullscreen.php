@@ -54,8 +54,12 @@ if ( ! function_exists( 'yk_is_soon' ) ) {
 		return $p && $p->is_type( 'simple' ) && '' === (string) $p->get_price() && has_term( array( 'coming-soon', 'christmas' ), 'product_cat', $p->get_id() ); /* 7 Des 2026: produk Natal tanpa harga juga pakai tombol Ask Price (WhatsApp) */
 	}
 }
+/* 7 Des 2026: produk musiman di luar musim (mis. Lebaran) — halaman tetap tampil, pemesanan dibuka pada tanggal tertentu */
+function yk_pv_later( $p ) {
+	return $p && function_exists( 'yk_offseason_locked' ) && yk_offseason_locked( $p->get_id() ) && $p->is_type( 'simple' ) && (float) $p->get_price() > 0;
+}
 function yk_pv_can_show( $p ) {
-	return $p && ( ( function_exists( 'yk_can_buy' ) && yk_can_buy( $p ) ) || yk_is_soon( $p ) );
+	return $p && ( ( function_exists( 'yk_can_buy' ) && yk_can_buy( $p ) ) || yk_is_soon( $p ) || yk_pv_later( $p ) );
 }
 
 
@@ -136,6 +140,8 @@ add_action( 'template_redirect', function () {
 	$name    = get_the_title( $pid );
 	$cap     = yk_pv_caption( $p );
 	$soon    = yk_is_soon( $p );
+	$later   = yk_pv_later( $p );
+	$opens   = $later && function_exists( 'yk_offseason_open_label' ) ? yk_offseason_open_label() : '';
 	$price   = $soon ? ( has_term( 'christmas', 'product_cat', $p->get_id() ) ? 'Contact us for price' : 'Price coming soon' ) : 'Rp' . number_format( (float) $p->get_price(), 0, '.', ',' );
 	$reg     = (float) $p->get_regular_price();
 	$was     = ( $p->is_on_sale() && $reg > (float) $p->get_price() ) ? 'Rp' . number_format( $reg, 0, '.', ',' ) : '';
@@ -167,7 +173,7 @@ add_action( 'template_redirect', function () {
 				'url'           => get_permalink( $p->get_id() ),
 				'priceCurrency' => 'IDR',
 				'price'         => (string) (float) $p->get_price(),
-				'availability'  => 'https://schema.org/InStock',
+				'availability'  => yk_pv_later( $p ) ? 'https://schema.org/PreOrder' : 'https://schema.org/InStock',
 				'seller'        => array( '@type' => 'Organization', 'name' => 'Yulika Florist' ),
 			), $p ),
 		);
@@ -207,6 +213,7 @@ body.ykp-page .yk-sbar,body.ykp-page .elementor-location-footer,body.ykp-page fo
 .ykp-act{display:flex;gap:10px;align-items:stretch;padding:12px 16px 0}
 .ykp-next{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;background:#a0784a;color:#fff!important;font:700 19px/1 Montserrat,Arial,sans-serif;padding:17px 20px;border-radius:30px;text-decoration:none!important;box-shadow:0 3px 10px rgba(160,120,74,.35)}
 .ykp-next:hover{background:#8a6338}
+.ykp-act .ykp-next.ykp-later,.single-product .ykp-act .ykp-next.ykp-later{background:#ece5da!important;color:#5a4a3a!important;cursor:default;box-shadow:none!important;font-size:16px!important}
 .ykp-wab{flex:0 0 56px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:#25d366;text-decoration:none!important}
 .ykp-wab svg{width:28px;height:28px;fill:#fff}
 @media(max-width:899px){body.ykp-page .yk-wa,body.ykp-page .yk-wa-tip{display:none!important}}
@@ -255,7 +262,11 @@ body.ykp-page .yk-sbar,body.ykp-page .elementor-location-footer,body.ykp-page fo
 			<h1><?php echo esc_html( $name ); ?></h1>
 			<p class="ykp-cap"><?php echo esc_html( $cap ); ?></p>
 			<p class="ykp-price"><?php echo $was ? '<s>' . esc_html( $was ) . '</s>' : ''; ?><?php echo esc_html( $price ); ?></p>
-			<?php if ( ! $soon ) : /* 14 Nov 2026: baris kepercayaan dekat tombol (jawab ragu: kapan sampai, ongkir, bisa dipercaya?) */
+			<?php if ( $later ) : ?>
+			<ul class="ykp-trust">
+				<li><b>Ordering opens <?php echo esc_html( $opens ); ?></b> &middot; seasonal Eid al-Fitr collection</li>
+			</ul>
+			<?php elseif ( ! $soon ) : /* 14 Nov 2026: baris kepercayaan dekat tombol (jawab ragu: kapan sampai, ongkir, bisa dipercaya?) */
 				$yk_fee = function_exists( 'yk_zone_fees' ) ? array_filter( array_map( 'floatval', (array) yk_zone_fees() ) ) : array();
 				?>
 			<ul class="ykp-trust">
@@ -267,7 +278,7 @@ body.ykp-page .yk-sbar,body.ykp-page .elementor-location-footer,body.ykp-page fo
 			<p class="ykp-spec"><b>Specifications:</b> Wrapping and filler flowers may vary; main flowers and style stay the same. If a main flower is unavailable, we will inform you or replace it with a similar flower of equal value.</p>
 		</div>
 		<div class="ykp-act">
-			<?php if ( $soon ) : ?><a class="ykp-next" href="<?php echo esc_attr( 'https://wa.me/6281315881538?text=' . rawurlencode( function_exists( 'yk_wa_text' ) ? yk_wa_text( 'ingin menanyakan harga & ketersediaan produk *' . wp_strip_all_tags( $name ) . '*', get_permalink( $pid ) ) : 'Halo Admin' ) ); ?>" target="_blank" rel="noopener nofollow">Ask Price <span aria-hidden="true">&rarr;</span></a><?php else : ?><a class="ykp-next" href="<?php echo esc_url( $buy ); ?>" rel="nofollow">Next <span aria-hidden="true">&rarr;</span></a><?php endif; ?>
+			<?php if ( $soon ) : ?><a class="ykp-next" href="<?php echo esc_attr( 'https://wa.me/6281315881538?text=' . rawurlencode( function_exists( 'yk_wa_text' ) ? yk_wa_text( 'ingin menanyakan harga & ketersediaan produk *' . wp_strip_all_tags( $name ) . '*', get_permalink( $pid ) ) : 'Halo Admin' ) ); ?>" target="_blank" rel="noopener nofollow">Ask Price <span aria-hidden="true">&rarr;</span></a><?php elseif ( $later ) : ?><span class="ykp-next ykp-later" role="button" aria-disabled="true">Order opens <?php echo esc_html( $opens ); ?></span><?php else : ?><a class="ykp-next" href="<?php echo esc_url( $buy ); ?>" rel="nofollow">Next <span aria-hidden="true">&rarr;</span></a><?php endif; ?>
 			<a class="ykp-wab" href="<?php echo esc_attr( 'https://wa.me/6281315881538?text=' . rawurlencode( function_exists( 'yk_wa_text' ) ? yk_wa_text( 'ingin bertanya lebih lanjut mengenai produk *' . wp_strip_all_tags( $name ) . '*', get_permalink( $pid ) ) : 'Halo Admin' ) ); ?>" target="_blank" rel="noopener" aria-label="Ask on WhatsApp"><svg viewBox="0 0 32 32"><path d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3zm0 23.7a10.7 10.7 0 0 1-5.5-1.5l-.4-.2-3.9 1 1-3.8-.3-.4A10.7 10.7 0 1 1 16 26.7zm5.9-8c-.3-.2-1.9-.9-2.2-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7.1a8.8 8.8 0 0 1-4.4-3.8c-.3-.6.3-.5 1-1.7.1-.2 0-.4 0-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6a1.2 1.2 0 0 0-.9.4 3.6 3.6 0 0 0-1.1 2.7 6.3 6.3 0 0 0 1.3 3.3 14.4 14.4 0 0 0 5.5 4.9c2 .9 2.8.9 3.8.8a3.3 3.3 0 0 0 2.2-1.5 2.7 2.7 0 0 0 .2-1.5c-.1-.1-.3-.2-.7-.4z"/></svg></a>
 		</div>
 	</div>

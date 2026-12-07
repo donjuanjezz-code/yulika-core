@@ -7,6 +7,7 @@
  * (Hampers & Gift Sets, Budget, Flowers, dst.), Collections, hasil pencarian, produk terkait.
  * Yang TETAP hidup lewat tautan langsung: halaman tiap produk dan halaman kategori Eid al-Fitr
  * (supaya peringkat Google untuk musim Lebaran tidak hilang). Sitemap tidak diubah.
+ * Produk itu TIDAK bisa dipesan sampai tanggal buka: tombol berubah jadi "Order opens 7 Feb 2027" (WhatsApp tetap ada).
  *
  * Tampil lagi OTOMATIS mulai 7 Feb 2027 00:00 WIB (YK_OFFSEASON_END); cache dibersihkan otomatis sekali saat itu.
  * Menampilkan lebih cepat: ubah YK_OFFSEASON_END atau set YK_OFFSEASON_LIVE false.
@@ -54,6 +55,21 @@ function yk_offseason_ids() {
 	$ids = array_values( array_unique( $ids ) );
 	return $ids;
 }
+
+/* Produk musiman yang BELUM bisa dipesan (keputusan pemilik 7 Des 2026: produk Lebaran baru bisa diorder mulai 7 Feb 2027). */
+function yk_offseason_locked( $pid ) {
+	$ids = yk_offseason_ids();
+	return $ids && has_term( $ids, 'product_cat', (int) $pid );
+}
+function yk_offseason_open_label() {
+	return gmdate( 'j M Y', YK_OFFSEASON_END + 7 * HOUR_IN_SECONDS ); // tanggal WIB, mis. "7 Feb 2027"
+}
+add_filter( 'woocommerce_is_purchasable', function ( $ok, $product ) {
+	if ( $ok && $product && yk_offseason_locked( $product->get_parent_id() ? $product->get_parent_id() : $product->get_id() ) ) {
+		return false; // tidak bisa masuk keranjang / checkout sampai tanggal buka
+	}
+	return $ok;
+}, 99, 2 );
 
 /* Kueri ini memang meminta kategori musiman itu sendiri (halaman kategorinya, harga termurahnya, dst.)? */
 function yk_offseason_targets( $tax_query, $product_cat_var ) {
