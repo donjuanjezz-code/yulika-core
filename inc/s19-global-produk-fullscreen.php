@@ -51,7 +51,7 @@ add_action( 'woocommerce_admin_process_product_object', function ( $p ) {
 
 if ( ! function_exists( 'yk_is_soon' ) ) {
 	function yk_is_soon( $p ) {
-		return $p && $p->is_type( 'simple' ) && '' === (string) $p->get_price() && has_term( 'coming-soon', 'product_cat', $p->get_id() );
+		return $p && $p->is_type( 'simple' ) && '' === (string) $p->get_price() && has_term( array( 'coming-soon', 'christmas' ), 'product_cat', $p->get_id() ); /* 7 Des 2026: produk Natal tanpa harga juga pakai tombol Ask Price (WhatsApp) */
 	}
 }
 function yk_pv_can_show( $p ) {
@@ -98,7 +98,7 @@ function yk_pv_seo_kw( $p ) {
 
 /* Meta description: papan bunga versi B2B (ukuran, harga, tulisan & logo perusahaan, kirim ke kantor/gedung/venue) */
 function yk_pv_seo_desc( $p, $name, $cap ) {
-	$price = yk_is_soon( $p ) ? 'Segera hadir' : 'Rp' . number_format( (float) $p->get_price(), 0, ',', '.' );
+	$price = yk_is_soon( $p ) ? ( has_term( 'christmas', 'product_cat', $p->get_id() ) ? 'Harga: hubungi kami via WhatsApp' : 'Segera hadir' ) : 'Rp' . number_format( (float) $p->get_price(), 0, ',', '.' );
 	if ( has_term( 'flower-boards', 'product_cat', $p->get_id() ) ) {
 		$h    = (int) get_post_meta( $p->get_id(), 'yk_board_h', true );
 		$w    = (int) get_post_meta( $p->get_id(), 'yk_board_w', true );
@@ -136,7 +136,7 @@ add_action( 'template_redirect', function () {
 	$name    = get_the_title( $pid );
 	$cap     = yk_pv_caption( $p );
 	$soon    = yk_is_soon( $p );
-	$price   = $soon ? 'Price coming soon' : 'Rp' . number_format( (float) $p->get_price(), 0, '.', ',' );
+	$price   = $soon ? ( has_term( 'christmas', 'product_cat', $p->get_id() ) ? 'Contact us for price' : 'Price coming soon' ) : 'Rp' . number_format( (float) $p->get_price(), 0, '.', ',' );
 	$reg     = (float) $p->get_regular_price();
 	$was     = ( $p->is_on_sale() && $reg > (float) $p->get_price() ) ? 'Rp' . number_format( $reg, 0, '.', ',' ) : '';
 	$buy     = yk_buy_url( $pid );
