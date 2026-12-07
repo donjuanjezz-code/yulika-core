@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 if ( ! defined( 'YK_OFFSEASON_LIVE' ) ) {
-	define( 'YK_OFFSEASON_LIVE', false ); // false = hanya aktif di alamat ber-parameter ?yk_off=1 (pratinjau)
+	define( 'YK_OFFSEASON_LIVE', true ); // tayang 7 Des 2026. false = hanya aktif di alamat ber-parameter ?yk_off=1 (pratinjau)
 }
 
 function yk_offseason_slugs() {
