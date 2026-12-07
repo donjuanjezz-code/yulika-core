@@ -14,9 +14,10 @@ function yk_lp_groups() {
 
 /* Data tiap kategori: jumlah produk, harga termurah, foto (produk terlaris yang belum dipakai di grup yang sama). Cache 6 jam. */
 function yk_lp_data() {
-	$data = get_transient( 'yk_lp_data_v2' );
+	$key  = apply_filters( 'yk_lp_cache_key', 'yk_lp_data_v2' ); // tema musiman memakai kunci cache sendiri
+	$data = get_transient( $key );
 	if ( is_array( $data ) ) {
-		return $data;
+		return apply_filters( 'yk_lp_data', $data );
 	}
 	$data = array();
 	foreach ( yk_lp_groups() as $g ) {
@@ -72,8 +73,8 @@ function yk_lp_data() {
 			);
 		}
 	}
-	set_transient( 'yk_lp_data_v2', $data, 6 * HOUR_IN_SECONDS );
-	return $data;
+	set_transient( $key, $data, 6 * HOUR_IN_SECONDS );
+	return apply_filters( 'yk_lp_data', $data );
 }
 
 function yk_lp_flush() {
@@ -84,6 +85,28 @@ add_action( 'woocommerce_new_product', 'yk_lp_flush' );
 add_action( 'edited_product_cat', 'yk_lp_flush' );
 add_action( 'created_product_cat', 'yk_lp_flush' );
 add_action( 'trashed_post', 'yk_lp_flush' );
+
+/* Satu grup tile. $g = [ id, judul, subjudul, kelas grid, slug kategori[], posisi ('top' = di atas deret tombol), sizes gambar ] */
+function yk_lp_group_echo( $g, $data, &$n, $wa ) {
+	$sizes = ! empty( $g[6] ) ? $g[6] : '(max-width:767px) 50vw, 260px';
+	echo '<section class="yk-grp" id="' . esc_attr( $g[0] ) . '"><h2>' . esc_html( $g[1] ) . '</h2><p>' . esc_html( $g[2] ) . '</p><div class="yk-g ' . esc_attr( $g[3] ) . '">';
+	foreach ( $g[4] as $slug ) {
+		if ( empty( $data[ $slug ] ) ) {
+			continue;
+		}
+		$d = $data[ $slug ];
+		$n++;
+		if ( $d['count'] > 0 && ! is_wp_error( $d['link'] ) ) {
+			$img = $d['img'] ? wp_get_attachment_image( $d['img'], 'woocommerce_thumbnail', false, array( 'alt' => $d['name'], 'loading' => $n <= 10 ? 'eager' : 'lazy', 'fetchpriority' => $n <= 3 ? 'high' : 'auto', 'decoding' => $n <= 10 ? 'sync' : 'async', 'sizes' => $sizes ) ) : '';
+			/* 16 Okt 2026: tile hanya nama kategori (tanpa harga / jumlah desain), atas permintaan pemilik */
+			echo '<a class="yk-t" href="' . esc_url( $d['link'] ) . '"><span class="yk-ti' . ( $img ? '' : ' yk-empty' ) . '">' . ( $img ? $img : '<svg viewBox="0 0 64 64" aria-hidden="true"><g fill="#dcb994"><circle cx="32" cy="16" r="10"/><circle cx="47" cy="27" r="10"/><circle cx="41" cy="45" r="10"/><circle cx="23" cy="45" r="10"/><circle cx="17" cy="27" r="10"/></g><circle cx="32" cy="32" r="8" fill="#a0784a"/></svg>' ) . '</span><span class="yk-tn">' . esc_html( $d['name'] ) . '</span></a>'; // phpcs:ignore
+		} else {
+			$msg = function_exists( 'yk_wa_text' ) ? yk_wa_text( 'ingin memesan *' . html_entity_decode( $d['name'], ENT_QUOTES, 'UTF-8' ) . '*' ) : 'Halo Admin';
+			echo '<a class="yk-t" href="' . esc_attr( $wa . rawurlencode( $msg ) ) . '" target="_blank" rel="noopener"><span class="yk-ti yk-empty"><svg viewBox="0 0 64 64" aria-hidden="true"><g fill="#dcb994"><circle cx="32" cy="16" r="10"/><circle cx="47" cy="27" r="10"/><circle cx="41" cy="45" r="10"/><circle cx="23" cy="45" r="10"/><circle cx="17" cy="27" r="10"/></g><circle cx="32" cy="32" r="8" fill="#a0784a"/></svg></span><span class="yk-tn">' . esc_html( $d['name'] ) . '</span><span class="yk-tp yk-tpwa">Custom order via WhatsApp</span></a>';
+		}
+	}
+	echo '</div></section>';
+}
 
 function yk_lp_html() {
 	$data = yk_lp_data();
@@ -123,29 +146,23 @@ function yk_lp_html() {
 }
 </style>
 <div class="yk-lp" id="shop-categories">
+	<?php
+	$n      = 0;
+	$groups = yk_lp_groups();
+	foreach ( $groups as $g ) { // grup musiman (mis. Christmas) tampil paling atas, di atas deret tombol
+		if ( ! empty( $g[5] ) && 'top' === $g[5] ) {
+			yk_lp_group_echo( $g, $data, $n, $wa );
+		}
+	}
+	?>
 	<nav class="yk-jump" aria-label="Shop by">
-		<a href="#occasion">Occasion</a><a href="#arrangement">Arrangement</a><a href="#budget">Budget</a><a href="#flower">Flower</a><a class="yk-jump-pj" href="#event-interior-projects">Event &amp; Interior Projects</a>
+		<?php echo apply_filters( 'yk_lp_jump_first', '' ); // phpcs:ignore ?><a href="#occasion">Occasion</a><a href="#arrangement">Arrangement</a><a href="#budget">Budget</a><a href="#flower">Flower</a><a class="yk-jump-pj" href="#event-interior-projects">Event &amp; Interior Projects</a>
 	</nav>
 	<?php
-	$n = 0;
-	foreach ( yk_lp_groups() as $g ) {
-		echo '<section class="yk-grp" id="' . esc_attr( $g[0] ) . '"><h2>' . esc_html( $g[1] ) . '</h2><p>' . esc_html( $g[2] ) . '</p><div class="yk-g ' . esc_attr( $g[3] ) . '">';
-		foreach ( $g[4] as $slug ) {
-			if ( empty( $data[ $slug ] ) ) {
-				continue;
-			}
-			$d = $data[ $slug ];
-			$n++;
-			if ( $d['count'] > 0 && ! is_wp_error( $d['link'] ) ) {
-				$img = $d['img'] ? wp_get_attachment_image( $d['img'], 'woocommerce_thumbnail', false, array( 'alt' => $d['name'], 'loading' => $n <= 10 ? 'eager' : 'lazy', 'fetchpriority' => $n <= 3 ? 'high' : 'auto', 'decoding' => $n <= 10 ? 'sync' : 'async', 'sizes' => '(max-width:767px) 50vw, 260px' ) ) : '';
-				/* 16 Okt 2026: tile hanya nama kategori (tanpa harga / jumlah desain), atas permintaan pemilik */
-				echo '<a class="yk-t" href="' . esc_url( $d['link'] ) . '"><span class="yk-ti' . ( $img ? '' : ' yk-empty' ) . '">' . ( $img ? $img : '<svg viewBox="0 0 64 64" aria-hidden="true"><g fill="#dcb994"><circle cx="32" cy="16" r="10"/><circle cx="47" cy="27" r="10"/><circle cx="41" cy="45" r="10"/><circle cx="23" cy="45" r="10"/><circle cx="17" cy="27" r="10"/></g><circle cx="32" cy="32" r="8" fill="#a0784a"/></svg>' ) . '</span><span class="yk-tn">' . esc_html( $d['name'] ) . '</span></a>'; // phpcs:ignore
-			} else {
-				$msg = function_exists( 'yk_wa_text' ) ? yk_wa_text( 'ingin memesan *' . html_entity_decode( $d['name'], ENT_QUOTES, 'UTF-8' ) . '*' ) : 'Halo Admin';
-				echo '<a class="yk-t" href="' . esc_attr( $wa . rawurlencode( $msg ) ) . '" target="_blank" rel="noopener"><span class="yk-ti yk-empty"><svg viewBox="0 0 64 64" aria-hidden="true"><g fill="#dcb994"><circle cx="32" cy="16" r="10"/><circle cx="47" cy="27" r="10"/><circle cx="41" cy="45" r="10"/><circle cx="23" cy="45" r="10"/><circle cx="17" cy="27" r="10"/></g><circle cx="32" cy="32" r="8" fill="#a0784a"/></svg></span><span class="yk-tn">' . esc_html( $d['name'] ) . '</span><span class="yk-tp yk-tpwa">Custom order via WhatsApp</span></a>';
-			}
+	foreach ( $groups as $g ) {
+		if ( empty( $g[5] ) || 'top' !== $g[5] ) {
+			yk_lp_group_echo( $g, $data, $n, $wa );
 		}
-		echo '</div></section>';
 	}
 	?>
 </div>

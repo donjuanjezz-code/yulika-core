@@ -89,6 +89,7 @@ function yk_hero_html() {
 	}
 	$n     = count( $slides );
 	$sizes = '(min-width:900px) 54vw, 100vw';
+	$cta   = (array) apply_filters( 'yk_hero_cta', array( 'Shop Flowers', '#latest_products' ) ); // tombol utama: [ label, tautan ]
 	ob_start();
 	?>
 <style id="yk-hero-css">
@@ -164,7 +165,7 @@ function yk_hero_html() {
 <p class="ykh-eye">Yulika Florist &middot; Kelapa Gading, Jakarta</p>
 <h2 class="ykh-h">The first florist in Kelapa Gading</h2>
 <p class="ykh-sub">Flowers, hampers and event décor, made in-house and delivered the same day in Jakarta and parts of Bekasi.</p>
-<div class="ykh-btns"><a class="ykh-b p" href="#latest_products">Shop Flowers</a><a class="ykh-b t" href="<?php echo esc_url( home_url( '/#event-interior-projects' ) ); ?>">Event &amp; Interior Projects &rarr;</a></div>
+<div class="ykh-btns"><a class="ykh-b p" href="<?php echo esc_url( $cta[1] ); ?>"><?php echo esc_html( $cta[0] ); ?></a><a class="ykh-b t" href="<?php echo esc_url( home_url( '/#event-interior-projects' ) ); ?>">Event &amp; Interior Projects &rarr;</a></div>
 </div>
 </div>
 <div class="ykh-st">

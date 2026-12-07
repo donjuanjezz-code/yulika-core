@@ -219,6 +219,7 @@ function yk_seo_catbar() {
 			$out .= '<a href="' . esc_url( home_url( '/custom-order/' ) ) . '"' . ( is_page( 'custom-order' ) ? ' class="on" aria-current="page"' : '' ) . '>✿ Custom Order</a>';
 		}
 	}
+	$out = apply_filters( 'yk_catbar_first', '' ) . $out; // pil musiman (mis. Christmas) di urutan pertama
 	if ( ! $out ) {
 		return;
 	}

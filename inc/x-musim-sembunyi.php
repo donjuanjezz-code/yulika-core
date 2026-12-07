@@ -8,7 +8,8 @@
  * Yang TETAP hidup lewat tautan langsung: halaman tiap produk dan halaman kategori Eid al-Fitr
  * (supaya peringkat Google untuk musim Lebaran tidak hilang). Sitemap tidak diubah.
  *
- * Menampilkan lagi: kosongkan daftar di yk_offseason_slugs() (atau hapus file ini). Cache dibersihkan otomatis sekali.
+ * Tampil lagi OTOMATIS mulai 7 Feb 2027 00:00 WIB (YK_OFFSEASON_END); cache dibersihkan otomatis sekali saat itu.
+ * Menampilkan lebih cepat: ubah YK_OFFSEASON_END atau set YK_OFFSEASON_LIVE false.
  */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -18,7 +19,14 @@ if ( ! defined( 'YK_OFFSEASON_LIVE' ) ) {
 	define( 'YK_OFFSEASON_LIVE', true ); // tayang 7 Des 2026. false = hanya aktif di alamat ber-parameter ?yk_off=1 (pratinjau)
 }
 
+if ( ! defined( 'YK_OFFSEASON_END' ) ) {
+	define( 'YK_OFFSEASON_END', 1801933200 ); // 7 Feb 2027 00:00 WIB: produk Lebaran tampil lagi otomatis (keputusan pemilik 7 Des 2026)
+}
+
 function yk_offseason_slugs() {
+	if ( time() >= YK_OFFSEASON_END ) {
+		return array();
+	}
 	if ( ! YK_OFFSEASON_LIVE && ! isset( $_GET['yk_off'] ) ) { // phpcs:ignore
 		return array();
 	}

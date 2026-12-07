@@ -16,9 +16,10 @@ add_filter( 'elementor/frontend/section/should_render', function ( $should, $el 
 
 function yk_home_grids_html() {
 	$sections = array(
-		array( 'Best Sellers', 'Our most-loved arrangements, chosen by our customers.', 'limit="8" best_selling="true" class="yk-home"', '/collections/' ),
+		array( 'Best Sellers', 'Our most-loved arrangements, chosen by our customers.', 'limit="8" best_selling="true" class="yk-home"', '/collections/', 'latest_products' ),
 		array( 'New Arrivals', 'Freshly designed by our florists.', 'limit="8" orderby="date" order="DESC" category="hampers" cat_operator="NOT IN" class="yk-home yk-nolebaran"', '/collections/' ),
 	);
+	$sections = (array) apply_filters( 'yk_home_grid_sections', $sections ); // [ judul, subjudul, atribut shortcode, tautan "View all", id section ]
 	ob_start();
 	?>
 <style>
@@ -50,7 +51,7 @@ function yk_home_grids_html() {
 		if ( false === strpos( $grid, '<li' ) ) {
 			continue;
 		}
-		echo '<section class="yk-hgrid"' . ( 0 === $i ? ' id="latest_products"' : '' ) . '><div class="yk-hh"><h2>' . esc_html( $s[0] ) . '</h2><p>' . esc_html( $s[1] ) . '</p></div>';
+		echo '<section class="yk-hgrid"' . ( ! empty( $s[4] ) ? ' id="' . esc_attr( $s[4] ) . '"' : '' ) . '><div class="yk-hh"><h2>' . esc_html( $s[0] ) . '</h2><p>' . esc_html( $s[1] ) . '</p></div>';
 		echo $grid; // phpcs:ignore
 		echo '<a class="yk-more" href="' . esc_url( home_url( $s[3] ) ) . '">View all &rarr;</a></section>';
 	}
