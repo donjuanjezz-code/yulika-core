@@ -223,7 +223,7 @@ function yk_seo_catbar() {
 	if ( ! $out ) {
 		return;
 	}
-	echo '<style id="yk-catbar-css">.yk-catbar{background:#fff;border-bottom:1px solid #eee5da}.yk-catbar .yk-cb{display:flex;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:9px 12px;max-width:1240px;margin:0 auto}.yk-catbar .yk-cb::-webkit-scrollbar{display:none}.yk-catbar a{flex:0 0 auto;white-space:nowrap;padding:9px 15px;border-radius:22px;background:#f6efe6;color:#5a3d22!important;font:600 14px/1.2 Montserrat,Arial,sans-serif;text-decoration:none!important}.yk-catbar a:hover,.yk-catbar a.on{background:#a0784a;color:#fff!important}@media(min-width:1024px){.yk-catbar .yk-cb{justify-content:center;gap:10px}.yk-catbar a{font-size:15px}}</style>';
+	echo '<style id="yk-catbar-css">.yk-catbar{background:#fff;border-bottom:1px solid #eee5da}.yk-catbar .yk-cb{display:flex;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:9px 12px;max-width:1240px;margin:0 auto}.yk-catbar .yk-cb::-webkit-scrollbar{display:none}.yk-catbar a{flex:0 0 auto;white-space:nowrap;padding:9px 15px;border-radius:22px;background:#f6efe6;color:#5a3d22!important;font:600 14px/1.2 Montserrat,Arial,sans-serif;text-decoration:none!important}.yk-catbar a:hover,.yk-catbar a.on{background:#a0784a;color:#fff!important}@media(min-width:1024px){.yk-catbar .yk-cb{justify-content:flex-start;gap:10px}.yk-catbar .yk-cb a:first-child{margin-left:auto}.yk-catbar .yk-cb a:last-child{margin-right:auto}.yk-catbar a{font-size:15px}}</style>';
 	echo '<nav class="yk-catbar" aria-label="Shop by category"><div class="yk-cb">' . $out . '</div></nav>'; // phpcs:ignore
 }
 add_action( 'elementor/theme/after_do_header', 'yk_seo_catbar' );
