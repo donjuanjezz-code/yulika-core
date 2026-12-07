@@ -15,11 +15,11 @@ function yk_hero_on() {
 	return YK_HERO_LIVE || isset( $_GET['yk_hero'] ); // phpcs:ignore
 }
 
-/* Daftar slide: [ sumber gambar, label kategori, tautan, kelas tambahan ]. Sumber = slug lampiran, atau "cat:slug-kategori" (foto produk terbaru). */
+/* Daftar slide: [ sumber gambar, label kategori, tautan, kelas tambahan ]. Sumber = slug lampiran, "id:ID-lampiran", atau "cat:slug-kategori" (foto produk terbaru). Kelas: fit = foto utuh, lo = fokus ke bagian bawah foto. */
 function yk_hero_slides() {
 	$bq = '/product-category/arrangements/bouquet/';
 	$pj = '/#event-interior-projects';
-	return array(
+	return apply_filters( 'yk_hero_slides', array(
 		array( 'anniversary-luxury-white-rose-idr4225', 'Bouquets', $bq, '' ),
 		array( 'birthday-elegant-pink-rose-idr2350', 'Flower Boxes', $bq, '' ),
 		array( 'congratulation-elegant-peach-rose-idr2775', 'Table Flowers', '/collections/', '' ),
@@ -30,7 +30,7 @@ function yk_hero_slides() {
 		array( 'dekorasi-resepsi-ballroom-bunga-pink', 'Event Décor', $pj, '' ),
 		array( 'vendor-dekor-instalasi-bunga-mall-grand-indonesia-2', 'Mall & Exhibition', $pj, '' ),
 		array( 'dekorasi-plafon-bunga-wisteria-artificial-pan-n-co', 'Interior Greenery', $pj, '' ),
-	);
+	) );
 }
 
 function yk_hero_image_id( $src ) {
@@ -46,12 +46,17 @@ function yk_hero_image_id( $src ) {
 		}
 		return 0;
 	}
+	if ( 0 === strpos( $src, 'id:' ) ) { // 7 Des 2026: sumber berupa ID lampiran langsung
+		$id = (int) substr( $src, 3 );
+		return ( $id && wp_attachment_is_image( $id ) ) ? $id : 0;
+	}
 	$a = get_page_by_path( $src, OBJECT, 'attachment' );
 	return $a ? (int) $a->ID : 0;
 }
 
 function yk_hero_data() {
-	$d = get_transient( 'yk_hero_v1' );
+	$key = apply_filters( 'yk_hero_cache_key', 'yk_hero_v1' ); // tema musiman memakai kunci cache sendiri
+	$d   = get_transient( $key );
 	if ( is_array( $d ) ) {
 		return $d;
 	}
@@ -73,7 +78,7 @@ function yk_hero_data() {
 			'cls'    => $s[3],
 		);
 	}
-	set_transient( 'yk_hero_v1', $d, 6 * HOUR_IN_SECONDS );
+	set_transient( $key, $d, 6 * HOUR_IN_SECONDS );
 	return $d;
 }
 
@@ -95,6 +100,7 @@ function yk_hero_html() {
 .ykh-s.on{opacity:1}
 .ykh-s img{width:100%!important;height:100%!important;max-width:none!important;object-fit:cover;object-position:center 32%;display:block;transform:scale(1.05);transition:transform 2.7s ease-out}
 .ykh-s.on img{transform:scale(1)}
+.ykh-s.lo img{object-position:center 56%}
 .ykh-s.fit{background:#fff}
 .ykh-s.fit img{object-fit:contain;object-position:center 20%;padding:56px 12px 0}
 .ykh-shade{position:absolute;left:0;top:0;width:100%;height:100%;background:linear-gradient(180deg,rgba(24,16,10,.18) 0%,rgba(24,16,10,0) 26%,rgba(24,16,10,.5) 58%,rgba(24,16,10,.9) 100%);pointer-events:none}
