@@ -90,6 +90,8 @@ function yk_hero_html() {
 	$n     = count( $slides );
 	$sizes = '(min-width:900px) 54vw, 100vw';
 	$cta   = (array) apply_filters( 'yk_hero_cta', array( 'Shop Flowers', '#latest_products' ) ); // tombol utama: [ label, tautan ]
+	$copy  = (array) apply_filters( 'yk_hero_copy', array( 'Yulika Florist &middot; Kelapa Gading, Jakarta', 'The first florist in Kelapa Gading', 'Flowers, hampers and event décor, made in-house and delivered the same day in Jakarta and parts of Bekasi.' ) ); // teks hero: [ baris kecil, judul, kalimat pendukung ]
+	$copy  = array_pad( array_values( $copy ), 3, '' );
 	ob_start();
 	?>
 <style id="yk-hero-css">
@@ -162,9 +164,9 @@ function yk_hero_html() {
 <span class="ykh-bar" aria-hidden="true"></span>
 </div>
 <div class="ykh-copy">
-<p class="ykh-eye">Yulika Florist &middot; Kelapa Gading, Jakarta</p>
-<h2 class="ykh-h">The first florist in Kelapa Gading</h2>
-<p class="ykh-sub">Flowers, hampers and event décor, made in-house and delivered the same day in Jakarta and parts of Bekasi.</p>
+<p class="ykh-eye"><?php echo esc_html( $copy[0] ); ?></p>
+<h2 class="ykh-h"><?php echo esc_html( $copy[1] ); ?></h2>
+<p class="ykh-sub"><?php echo esc_html( $copy[2] ); ?></p>
 <div class="ykh-btns"><a class="ykh-b p" href="<?php echo esc_url( $cta[1] ); ?>"><?php echo esc_html( $cta[0] ); ?></a><a class="ykh-b t" href="<?php echo esc_url( home_url( '/#event-interior-projects' ) ); ?>">Event &amp; Interior Projects &rarr;</a></div>
 </div>
 </div>

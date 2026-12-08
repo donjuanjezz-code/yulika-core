@@ -108,6 +108,14 @@ add_filter( 'yk_hero_cta', function ( $cta ) {
 	return yk_xmas_on() ? array( 'Shop Christmas Collection', yk_xmas_url() ) : $cta;
 } );
 
+/* 2b) Sapaan Natal di hero (opsi 1 dipilih pemilik 8 Des 2026). Identitas "The first florist in Kelapa Gading" pindah ke baris kecil. */
+add_filter( 'yk_hero_copy', function ( $copy ) {
+	if ( ! yk_xmas_on() ) {
+		return $copy;
+	}
+	return array( 'The first florist in Kelapa Gading', 'Send a little Christmas joy', 'Fresh flowers, lasting arrangements and gift hampers to brighten every home this Christmas.' );
+} );
+
 /* 3) Pil "Christmas" pertama di bar kategori (semua halaman yang memakai bar kategori) */
 add_filter( 'yk_catbar_first', function ( $html ) {
 	if ( ! yk_xmas_on() ) {
