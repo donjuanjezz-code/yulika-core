@@ -151,6 +151,44 @@ add_action( 'add_attachment', 'yk_xmas_cat_flush' );
 add_action( 'edit_attachment', 'yk_xmas_cat_flush' );
 add_action( 'delete_attachment', 'yk_xmas_cat_flush', 5 );
 
+/* 1d) Impor satu kali (permintaan pemilik 8 Des 2026): PDF katalog versi web dari folder plugin ke Media Library.
+ *     Setelah berhasil, file di folder plugin dan blok ini dihapus lewat commit berikutnya. */
+add_action( 'init', function () {
+	if ( get_option( 'yk_xmas_cat_imp' ) ) {
+		return;
+	}
+	$file = 'Christmas-Catalogue-2026-Yulika-Florist.pdf';
+	$src  = dirname( __DIR__ ) . '/assets/' . $file;
+	if ( ! is_readable( $src ) ) {
+		return;
+	}
+	update_option( 'yk_xmas_cat_imp', 'start', false );
+	$up = wp_upload_dir();
+	if ( ! empty( $up['error'] ) ) {
+		update_option( 'yk_xmas_cat_imp', 'err:dir', false );
+		return;
+	}
+	$name = wp_unique_filename( $up['path'], $file );
+	$dst  = trailingslashit( $up['path'] ) . $name;
+	if ( ! copy( $src, $dst ) ) {
+		update_option( 'yk_xmas_cat_imp', 'err:copy', false );
+		return;
+	}
+	@chmod( $dst, 0644 ); // phpcs:ignore
+	$id = wp_insert_attachment( array(
+		'post_title'     => 'Christmas Catalogue 2026 – Yulika Florist',
+		'post_mime_type' => 'application/pdf',
+		'post_status'    => 'inherit',
+		'guid'           => trailingslashit( $up['url'] ) . $name,
+	), $dst, 0, true );
+	if ( is_wp_error( $id ) ) {
+		@unlink( $dst ); // phpcs:ignore
+		update_option( 'yk_xmas_cat_imp', 'err:insert', false );
+		return;
+	}
+	update_option( 'yk_xmas_cat_imp', 'ok:' . $id . ':' . filesize( $dst ), false );
+}, 20 );
+
 /* 2) Tombol utama hero */
 add_filter( 'yk_hero_cta', function ( $cta ) {
 	return yk_xmas_on() ? array( 'Shop Christmas Collection', yk_xmas_url() ) : $cta;
