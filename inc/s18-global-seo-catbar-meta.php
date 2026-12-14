@@ -54,6 +54,12 @@ function yk_seo_copy( $slug ) {
 			'Hampers & parcel: tea set, kue, makanan artisan & bunga untuk Lebaran, Natal, Imlek dan hadiah korporat. Kirim ke Jakarta & Bekasi.',
 			'Hampers dan parcel pilihan — tea set, kue, makanan artisan, dan bunga — untuk Lebaran, Natal, Imlek, dan hadiah korporat. Dikirim ke seluruh Jakarta dan Bekasi.',
 		),
+		'gift-hampers-christmas'  => array(
+			/* 14 Des 2026: selaras kata kunci iklan Google "hampers natal" / "parcel natal" (Quality Score rendah karena judul halaman berbahasa Inggris) */
+			'Hampers Natal & Parcel Natal Jakarta | Yulika Florist',
+			'Hampers Natal & parcel Natal mulai {min}: cokelat, cookies, snack & set cangkir dengan dekorasi Natal. Untuk keluarga, klien & relasi kantor. Antar ke Jakarta.',
+			'Hampers Natal dan parcel Natal (<em>Christmas hampers</em>) mulai {min} — cokelat, cookies, snack, dan set cangkir dengan dekorasi Natal, untuk keluarga, klien, dan relasi kantor. Diantar ke seluruh Jakarta dan sebagian Bekasi.',
+		),
 		'love-anniversary'        => array(
 			'Bunga Anniversary & Bunga untuk Pacar Jakarta | Yulika Florist',
 			'Bunga romantis: buket mawar merah, bunga pink & flower box dengan boneka atau cokelat. Untuk anniversary & pacar, kirim hari yang sama di Jakarta.',
