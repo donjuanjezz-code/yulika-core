@@ -27,7 +27,7 @@ add_action( 'wp_footer', function () {
 		return;
 	}
 	?>
-<style id="yk-wa-ad-css">.yk-wa-ad{position:fixed;right:16px;bottom:16px;z-index:99990;box-sizing:border-box;height:54px;padding:0 20px 0 16px;border-radius:28px;background:#138a47;display:flex;align-items:center;gap:9px;box-shadow:0 4px 14px rgba(0,0,0,.28);text-decoration:none!important;color:#fff!important;font:700 15px/1 "Plus Jakarta Sans",Montserrat,system-ui,sans-serif;transition:transform .15s}.yk-wa-ad:active{transform:scale(.96)}.yk-wa-ad svg{width:26px;height:26px;fill:#fff;flex:0 0 26px}.yk-wa-ad span{white-space:nowrap}.single-product .yk-wa-ad{display:none!important}body.yk-has-cobar .yk-wa-ad{bottom:92px!important}</style>
+<style id="yk-wa-ad-css">.yk-wa-ad{position:fixed;right:16px;bottom:16px;z-index:99990;box-sizing:border-box;height:54px;padding:0 20px 0 16px;border-radius:28px;background:#138a47;display:flex;align-items:center;gap:9px;box-shadow:0 4px 14px rgba(0,0,0,.28);text-decoration:none!important;color:#fff!important;font:700 15px/1 "Plus Jakarta Sans",Montserrat,system-ui,sans-serif;transition:transform .15s}.yk-wa-ad:active{transform:scale(.96)}.yk-wa-ad svg{width:26px;height:26px;fill:#fff;flex:0 0 26px}.yk-wa-ad span{white-space:nowrap}.single-product .yk-wa-ad{display:none!important}body.yk-has-cobar .yk-wa-ad{bottom:92px!important}@media(max-width:560px){body:has(.yk-favbar.show) .yk-wa-ad{bottom:78px}}</style>
 <script data-no-optimize="1" data-no-defer="1" data-cfasync="false">(function(){
 var K='yk_aw',TTL=2592e6; // 30 hari
 function load(){try{var o=JSON.parse(localStorage.getItem(K)||'null');if(o&&o.c&&Date.now()-(o.t||0)<TTL)return o.c}catch(e){}return ''}
