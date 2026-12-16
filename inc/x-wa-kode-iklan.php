@@ -12,6 +12,8 @@
 // - Dipasang SETELAH x-wa-pesan.php (prio 45) & x-wa-lead.php: menumpang hasil akhirnya —
 //   membungkus window.ykWaMsg + pasang listener klik paling akhir, jadi kode selalu baris terakhir.
 // - Tidak diubah: halaman terima kasih order (pesan konfirmasi order dibiarkan apa adanya).
+// - 16 Des 2026: untuk pengunjung iklan, tombol WA melayang jadi pil "Chat WhatsApp" yang langsung membuka WhatsApp
+//   (kelas yk-wa → yk-wa-ad, sehingga pilihan JJ/CS dan popup nama+nomor dilewati; nomor tujuan = default tombol, JJ).
 // - Cara mengembalikan: hapus file ini.
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -25,6 +27,7 @@ add_action( 'wp_footer', function () {
 		return;
 	}
 	?>
+<style id="yk-wa-ad-css">.yk-wa-ad{position:fixed;right:16px;bottom:16px;z-index:99990;box-sizing:border-box;height:54px;padding:0 20px 0 16px;border-radius:28px;background:#138a47;display:flex;align-items:center;gap:9px;box-shadow:0 4px 14px rgba(0,0,0,.28);text-decoration:none!important;color:#fff!important;font:700 15px/1 "Plus Jakarta Sans",Montserrat,system-ui,sans-serif;transition:transform .15s}.yk-wa-ad:active{transform:scale(.96)}.yk-wa-ad svg{width:26px;height:26px;fill:#fff;flex:0 0 26px}.yk-wa-ad span{white-space:nowrap}.single-product .yk-wa-ad{display:none!important}body.yk-has-cobar .yk-wa-ad{bottom:92px!important}</style>
 <script data-no-optimize="1" data-no-defer="1" data-cfasync="false">(function(){
 var K='yk_aw',TTL=2592e6; // 30 hari
 function load(){try{var o=JSON.parse(localStorage.getItem(K)||'null');if(o&&o.c&&Date.now()-(o.t||0)<TTL)return o.c}catch(e){}return ''}
@@ -48,7 +51,9 @@ function fix(a){
  q.push('text='+encodeURIComponent(tag(t)));
  a.href=u.origin+u.pathname+'?'+q.join('&')+u.hash;
 }
-function all(){[].forEach.call(document.querySelectorAll(SEL),fix)}
+/* 16 Des 2026: tombol WA melayang untuk pengunjung iklan = pil berlabel, 1 ketukan langsung ke WhatsApp (tanpa pilihan JJ/CS, tanpa popup). */
+function pill(){var b=document.querySelector('a.yk-wa');if(!b)return;b.classList.remove('yk-wa');b.classList.add('yk-wa-ad');b.insertAdjacentHTML('beforeend','<span>Chat WhatsApp</span>');var t=document.querySelector('.yk-wa-tip');if(t)t.style.display='none'}
+function all(){pill();[].forEach.call(document.querySelectorAll(SEL),fix)}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',all);else all();
 ['click','auxclick','contextmenu','touchstart'].forEach(function(ev){document.addEventListener(ev,function(e){var a=e.target&&e.target.closest&&e.target.closest(SEL);if(a)fix(a)},{capture:true,passive:true})});
 })();</script>

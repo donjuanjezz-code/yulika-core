@@ -52,7 +52,7 @@ function yk_fn_ajax() {
 	$ev = isset( $p['ev'] ) ? (string) $p['ev'] : '';
 	$sid = isset( $p['sid'] ) ? (string) $p['sid'] : '';
 	if ( '' === $ua || preg_match( '/bot|crawl|spider|slurp|headless|lighthouse|facebookexternalhit|preview/i', $ua )
-		|| ! in_array( $ev, array( 'pv', 'po', 'err' ), true ) || ! preg_match( '/^[a-z0-9]{8,16}$/', $sid )
+		|| ! in_array( $ev, array( 'pv', 'po', 'err', 'v60', 'wa' ), true ) || ! preg_match( '/^[a-z0-9]{8,16}$/', $sid )
 		|| current_user_can( 'edit_posts' ) ) {
 		status_header( 204 );
 		exit;
@@ -118,7 +118,15 @@ f.append('dev',/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)?'HP':'Deskt
 try{if(navigator.sendBeacon&&navigator.sendBeacon(AJ,f))return}catch(e){}
 try{fetch(AJ,{method:'POST',body:f,keepalive:true,credentials:'same-origin'})}catch(e){}}
 var E=['pointerdown','touchstart','scroll','keydown','mousemove'];
-function go(){if(done)return;done=1;E.forEach(function(e){removeEventListener(e,go,true)});send('pv')}
+function go(){if(done)return;done=1;E.forEach(function(e){removeEventListener(e,go,true)});send('pv');mark()}
+/* 16 Des 2026: kualitas kunjungan. v60 = halaman terlihat total >=60 detik dalam satu sesi (hanya sesi yang sudah berinteraksi); wa = klik yang benar-benar membuka WhatsApp. */
+function rd(){try{return JSON.parse(L.getItem('yk_fn')||'null')}catch(e){return null}}
+function wr(o){try{L.setItem('yk_fn',JSON.stringify(o))}catch(e){}}
+function mark(){var o=rd();if(o&&!o.h){o.h=1;wr(o)}}
+setInterval(function(){if(document.visibilityState!=='visible')return;var o=rd();if(!o||!o.i||o.v60)return;if(Date.now()-(o.t||0)>18e5)return;
+o.v=(o.v||0)+5;if(o.v>=60&&o.h){o.v60=1;wr(o);send('v60')}else wr(o)},5000);
+document.addEventListener('click',function(e){var a=e.target&&e.target.closest&&e.target.closest('a[href*="wa.me/"],a[href*="api.whatsapp.com"],a[href*="whatsapp.com/send"]');
+if(!a||a.closest('.ykco-done,.yk-wa-confirm,[data-wa-keep],.yk-wa,#wpadminbar'))return;send('wa')},true);
 E.forEach(function(e){addEventListener(e,go,{capture:true,passive:true})});
 if(PT==='thanks')setTimeout(go,1500);
 if(PT==='checkout'){document.addEventListener('click',function(e){var b=e.target&&e.target.closest&&e.target.closest('#place_order');if(b)send('po')},true);
@@ -200,6 +208,16 @@ function yk_fn_page() {
 	$tbl( 'Halaman keluar terbanyak (halaman terakhir tiap sesi)', $wpdb->get_results( $wpdb->prepare( "SELECT a.page k, COUNT(*) n FROM $T a JOIN (SELECT MAX(id) m FROM $T WHERE t >= %s AND ev='pv'$dw GROUP BY sid) b ON a.id=b.m WHERE a.pt<>'thanks' GROUP BY a.page ORDER BY n DESC LIMIT 15", $from ) ), 'Halaman', 'Sesi' );
 	$tbl( 'Halaman masuk terbanyak', $wpdb->get_results( $wpdb->prepare( "SELECT a.page k, COUNT(*) n FROM $T a JOIN (SELECT MIN(id) m FROM $T WHERE t >= %s AND ev='pv'$dw GROUP BY sid) b ON a.id=b.m GROUP BY a.page ORDER BY n DESC LIMIT 15", $from ) ), 'Halaman', 'Sesi' );
 	$tbl( 'Sumber trafik', $wpdb->get_results( $wpdb->prepare( "SELECT src k, COUNT(DISTINCT sid) n FROM $T WHERE t >= %s AND ev='pv'$dw GROUP BY src ORDER BY n DESC LIMIT 15", $from ) ), 'Sumber', 'Sesi' );
+	$q = $wpdb->get_results( $wpdb->prepare( "SELECT src k, COUNT(DISTINCT IF(ev='pv',sid,NULL)) s, COUNT(DISTINCT IF(ev='v60',sid,NULL)) v, COUNT(DISTINCT IF(ev='wa',sid,NULL)) w FROM $T WHERE t >= %s$dw GROUP BY src ORDER BY s DESC LIMIT 15", $from ) );
+	echo '<h2>Kualitas pengunjung per sumber</h2><p>&ge;60 detik = halaman terlihat total minimal 60 detik dalam satu sesi. Klik WA = sesi yang benar-benar membuka WhatsApp. Keduanya dicatat mulai 16 Des 2026.</p><table class="widefat striped ykfn-t"><thead><tr><th>Sumber</th><th>Sesi</th><th>&ge;60 detik</th><th>% &ge;60 detik</th><th>Klik WA</th><th>% klik WA</th></tr></thead><tbody>';
+	if ( ! $q ) {
+		echo '<tr><td colspan="6">Belum ada data.</td></tr>';
+	}
+	foreach ( (array) $q as $r ) {
+		$b = max( 1, (int) $r->s );
+		echo '<tr><td>' . esc_html( '' === $r->k ? '(kosong)' : $r->k ) . '</td><td>' . (int) $r->s . '</td><td>' . (int) $r->v . '</td><td>' . esc_html( round( 100 * $r->v / $b, 1 ) ) . '%</td><td>' . (int) $r->w . '</td><td>' . esc_html( round( 100 * $r->w / $b, 1 ) ) . '%</td></tr>';
+	}
+	echo '</tbody></table>';
 	$tbl( 'Sumber trafik yang sampai checkout', $wpdb->get_results( $wpdb->prepare( "SELECT src k, COUNT(DISTINCT sid) n FROM $T WHERE t >= %s AND ev='pv' AND pt='checkout'$dw GROUP BY src ORDER BY n DESC LIMIT 15", $from ) ), 'Sumber', 'Sesi' );
 	$tbl( 'Pesan error saat klik Place Order', $wpdb->get_results( $wpdb->prepare( "SELECT page k, COUNT(*) n FROM $T WHERE t >= %s AND ev='err'$dw GROUP BY page ORDER BY n DESC LIMIT 15", $from ) ), 'Pesan', 'Kali' );
 	// phpcs:enable

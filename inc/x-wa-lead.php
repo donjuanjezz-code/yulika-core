@@ -9,6 +9,7 @@
 // Data tersimpan di browser pembeli (localStorage yk_wl, 180 hari) → klik WA berikutnya tidak ditanya lagi,
 // tetap tercatat (tipe "klik").
 // Laporan & export CSV: wp-admin → Kontak WA.
+// 16 Des 2026: pengunjung dari iklan Google tidak ditanya (langsung WhatsApp) — lihat adv() di skrip; klik tercatat anonim di Corong.
 // Tidak ditanya: staff yang login (admin bar tampil), halaman terima kasih order, tombol konfirmasi order,
 // tombol WA melayang (membuka pilihan JJ/CS dulu), form custom order (sudah minta nama + WA, dicatat dari s38).
 // Tes sebagai admin: tambahkan ?ykwa=1 di URL (popup tetap muncul; data ditandai staff, tidak ikut laporan).
@@ -173,6 +174,8 @@ else if(/whatsapp|wa\.me/.test(r))s='WhatsApp';
 else s='Referral: '+r;
 S={s:s,lp:location.pathname};try{sessionStorage.setItem('yk_src',JSON.stringify(S))}catch(e){}}
 function staff(){return !force&&!!document.getElementById('wpadminbar')}
+/* 16 Des 2026: pengunjung dari iklan Google (kode yk_aw aktif / sumber sesi Google Ads) TIDAK ditanya nama+nomor — WhatsApp langsung terbuka. Klik dicatat anonim oleh x-funnel (ev wa). Tes 7 hari; kembalikan = hapus adv() di handler klik. */
+function adv(){if(force)return false;try{var o=JSON.parse(localStorage.getItem('yk_aw')||'null');if(o&&o.c&&Date.now()-(o.t||0)<2592e6)return true}catch(e){}return !!(S&&S.s&&S.s.indexOf('Google Ads')===0)}
 function get(){try{var o=JSON.parse(localStorage.getItem(K)||'null');if(o&&o.hp&&o.n&&Date.now()-(o.t||0)<15552e6)return o}catch(e){}return null}
 function put(o){o.t=Date.now();try{localStorage.setItem(K,JSON.stringify(o))}catch(e){}}
 function norm(v){v=String(v||'').trim();var plus=v.charAt(0)==='+',d=v.replace(/\D/g,'');
@@ -254,6 +257,7 @@ var pk=document.querySelector('.yk-wa-pick.on');if(pk)pk.classList.remove('on');
 window.addEventListener('click',function(e){if(pass)return;var a=e.target&&e.target.closest&&e.target.closest(SEL);
 if(!a||a.closest(SKIP)||staff())return;var me=get();
 if(me){pers(a,me.n);pend={a:a,me:me};setTimeout(flush,0);return}
+if(adv())return;
 e.preventDefault();e.stopImmediatePropagation();e.stopPropagation();open(function(me,x){go(a,me,x)})},true);
 window.addEventListener('click',flush,false);
 window.ykWl={remember:function(n,p,promo){var me={n:nm(first(n)),hp:norm(p),p:promo?1:0};if(me.n&&me.hp)put(me)},get:get,open:open};
