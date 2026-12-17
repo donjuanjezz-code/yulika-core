@@ -17,7 +17,7 @@
 // - Padanan kata dari nama produk (Red -> merah, Rose -> mawar, Bouquet -> buket, dst.) lewat yk_sidx_rules().
 // - File dibuat ulang otomatis saat produk/kategori disimpan, saat file ini di-deploy, dan 2x sehari.
 // - Produk musiman yang disembunyikan (x-musim-sembunyi.php) dan produk "hidden" tidak ikut.
-// - Urutan hasil: produk berharga dulu, baru "coming soon" (sama dengan halaman kategori, x-sort-harga.php).
+// - Urutan hasil: nama persis sama dengan yang diketik > produk berharga > "coming soon" (sama dengan halaman kategori, x-sort-harga.php).
 //
 // Tampilan kotak pencarian & halaman /cari/ TIDAK berubah (markup dan kelas CSS sama).
 // Skrip lama di Header TIDAK disentuh: di halaman yang memuat file ini, kotak pencariannya diganti dan window.YKS
@@ -29,7 +29,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'YK_SIDX_VER', '3' );
+define( 'YK_SIDX_VER', '4' );
 
 function yk_sidx_path() {
 	$u = wp_upload_dir( null, false );
@@ -81,10 +81,10 @@ function yk_sidx_cat_alias() {
 		'orchid'                  => 'orchid orchids anggrek bunga anggrek anggrek bulan phalaenopsis',
 		'rose'                    => 'rose roses mawar bunga mawar',
 		'budget-dibawah-500-ribu' => 'under rp500 000 under 500k di bawah 500 ribu dibawah 500 ribu 500rb murah bunga murah hemat terjangkau cheap affordable',
-		'budget-500-ribu-1-juta'  => 'rp500 ribu 1 juta 500 ribu 500rb 500k 1jt di bawah 1 juta dibawah 1 juta under 1 million',
-		'budget-1-2-juta'         => 'rp1 juta 2 juta 1 juta 1jt 2jt di bawah 2 juta dibawah 2 juta',
-		'budget-2-3-juta'         => 'rp2 juta 3 juta 2 juta 2jt 3jt di bawah 3 juta dibawah 3 juta',
-		'budget-2-juta-keatas'    => 'rp2 juta ke atas keatas 2 juta up di atas 2 juta diatas 2 juta 2jt',
+		'budget-500-ribu-1-juta'  => 'rp500 ribu 1 juta 500 ribu 500rb 500k 1jt',
+		'budget-1-2-juta'         => 'rp1 juta 2 juta 1 juta 1jt 2jt',
+		'budget-2-3-juta'         => 'rp2 juta 3 juta 2 juta 2jt 3jt',
+		'budget-2-juta-keatas'    => 'rp2 juta ke atas keatas 2 juta up atas 2 juta diatas 2 juta 2jt',
 		'standing-flowers'        => 'standing flowers standing flower flower stand bunga standing karangan bunga standing standing bunga bunga berdiri',
 		'sunflower'               => 'sunflower sunflowers bunga matahari',
 		'sympathy-condolences'    => 'sympathy condolences condolence funeral bunga duka cita dukacita belasungkawa turut berduka berduka rumah duka pemakaman',
@@ -101,7 +101,7 @@ function yk_sidx_rules() {
 	return array(
 		array( 'red merah', array( 'red', 'merah', 'crimson', 'scarlet', 'ruby', 'burgundy', 'maroon', 'merlot', 'bordeaux' ) ),
 		array( 'white putih', array( 'white', 'putih', 'ivory' ) ),
-		array( 'pink merah muda merah jambu', array( 'pink', 'blush', 'magenta', 'fuchsia', 'rosy' ) ),
+		array( 'pink', array( 'pink', 'blush', 'magenta', 'fuchsia', 'rosy' ) ),
 		array( 'yellow kuning', array( 'yellow', 'kuning', 'lemon' ) ),
 		array( 'purple ungu violet', array( 'purple', 'ungu', 'violet', 'lilac', 'lavender', 'mauve', 'amethyst' ) ),
 		array( 'blue biru', array( 'blue', 'biru', 'sapphire' ) ),
@@ -440,23 +440,24 @@ LOADING=get(SRC+'?v='+VER+'&h='+Math.floor(Date.now()/36e5),{credentials:'omit'}
 return LOADING}
 var STOP={untuk:1,buat:1,dan:1,and:1,'for':1,the:1,of:1,di:1,ke:1,yang:1,dengan:1,'with':1,a:1,an:1};
 var FIX={boquet:'bouquet',bouqet:'bouquet',bouquete:'bouquet',bouket:'bouquet',buqet:'buket',bucket:'buket',bukett:'buket',hampres:'hampers',hampes:'hampers',hempers:'hampers',parcell:'parcel',parsell:'parsel',chrismas:'christmas',christmast:'christmas',crismas:'christmas',xmass:'xmas',aniversary:'anniversary',anniversari:'anniversary',aniv:'anniv',wisudah:'wisuda',mawr:'mawar',angrek:'anggrek',lilly:'lily',tulib:'tulip',hidrangea:'hydrangea',ultha:'ultah',coklat:'cokelat',kondolen:'condolence',standingflower:'standing',flowerboard:'board',flowerbox:'box'};
-function toks(q){var t=norm(q).split(' ').filter(Boolean).map(function(k){return FIX[k]||k});var s=t.filter(function(k){return!STOP[k]});return s.length?s:t}
-function run(t,pre,weak){var out=[],ph=t.length>1?' '+t.join(' '):'';
-for(var j=0;j<IDX.length;j++){var x=IDX[j],s=0,ok=true;
+function toks(q){var t=norm(q).replace(/\bmerah (muda|jambu)\b/g,'pink').replace(/\b(merah|ungu|biru|hijau|kuning|pink|oranye|cokelat|coklat) (muda|tua)\b/g,'$1').split(' ').filter(Boolean).map(function(k){return FIX[k]||k});var s=t.filter(function(k){return!STOP[k]});return s.length?s:t}
+function run(t,pre,weak){var out=[],ph=t.length>1?' '+t.join(' '):'',full=' '+t.join(' ')+' ';
+for(var j=0;j<IDX.length;j++){var x=IDX[j],s=0,ok=true,f;
 for(var i=0;i<t.length;i++){var k=(pre?' ':'')+t[i];
-if(x.nn.indexOf(k)>-1){s+=3;if(x.nn.indexOf(' '+t[i])===0)s+=2}
-else if(x.s.indexOf(k)>-1)s+=2;
-else if(x.a.indexOf(k)>-1)s+=1.5;
-else if(weak&&x.w.indexOf(k)>-1)s+=0.2;
+if(x.nn.indexOf(k)>-1){f=x.nn;s+=3;if(x.nn.indexOf(' '+t[i])===0)s+=2}
+else if(x.s.indexOf(k)>-1){f=x.s;s+=2}
+else if(x.a.indexOf(k)>-1){f=x.a;s+=1.5}
+else if(weak&&x.w.indexOf(k)>-1){f=x.w;s+=0.2}
 else{ok=false;break}
+if(f.indexOf(' '+t[i]+' ')>-1)s+=1;/* kata utuh di atas awalan kata (lili vs lilac) */
 if(!x.h)s+=0.5}
 if(!ok)continue;
 if(ph){if(x.nn.indexOf(ph)>-1)s+=6;else if(x.s.indexOf(ph)>-1)s+=4;else if(x.a.indexOf(ph)>-1)s+=3;else if(weak&&x.w.indexOf(ph)>-1)s+=1}
-out.push({x:x,s:s})}
+out.push({x:x,s:s,e:x.nn===full?1:0})}
 return out}
 /* 1) semua kata cocok di nama / nama SEO / kategori · 2) boleh lewat judul SEO kategori · 3) cocok sebagian kata */
 function search(q){var t=toks(q);if(!t.length||!IDX)return[];var r=run(t,true,false);if(!r.length)r=run(t,true,true);if(!r.length)r=run(t,false,true);
-return r.sort(function(a,b){return((b.x.p>0)-(a.x.p>0))||(b.s-a.s)||(a.x.o-b.x.o)}).map(function(r){return r.x})}
+return r.sort(function(a,b){return(b.e-a.e)||((b.x.p>0)-(a.x.p>0))||(b.s-a.s)||(a.x.o-b.x.o)}).map(function(r){return r.x})}
 function rp(n){return n>0?'Rp'+Number(n).toLocaleString('id-ID'):'Tanya harga'}
 function esc(s){var d=document.createElement('div');d.textContent=s;return d.innerHTML}
 var YKS={load:load,search:search,rp:rp,esc:esc,v:VER};
