@@ -18,6 +18,8 @@
 // - File dibuat ulang otomatis saat produk/kategori disimpan, saat file ini di-deploy, dan 2x sehari.
 // - Produk musiman yang disembunyikan (x-musim-sembunyi.php) dan produk "hidden" tidak ikut.
 // - Urutan hasil: nama persis sama dengan yang diketik > produk berharga > "coming soon" (sama dengan halaman kategori, x-sort-harga.php).
+// - 17 Des 2026 (lanjutan): kata kunci warna/isi dari foto untuk 259 produk (yk_sidx_col_foto), pencarian harga
+//   ("di bawah 1 juta", "500 ribuan", "1-2 juta", "di atas 2 juta") dan kata penerima (ibu, pacar, bos, klien, kantor).
 //
 // Tampilan kotak pencarian & halaman /cari/ TIDAK berubah (markup dan kelas CSS sama).
 // Skrip lama di Header TIDAK disentuh: di halaman yang memuat file ini, kotak pencariannya diganti dan window.YKS
@@ -29,7 +31,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'YK_SIDX_VER', '4' );
+define( 'YK_SIDX_VER', '5' );
 
 function yk_sidx_path() {
 	$u = wp_upload_dir( null, false );
@@ -50,34 +52,35 @@ function yk_sidx_norm( $s ) {
 
 /* Nama kategori: padanan Indonesia + Inggris + variasi ejaan, per slug. Isi HANYA sinonim kategori itu sendiri
    (jangan gabungan dengan konsep lain seperti "hampers natal" di kategori Christmas: semua produk Natal jadi cocok dengan "hampers").
-   Judul SEO kategori (yk_seo_copy) ikut otomatis sebagai kecocokan lemah: hanya dipakai bila tidak ada hasil yang lebih tepat. */
+   Judul SEO kategori (yk_seo_copy) ikut otomatis sebagai kecocokan lemah: hanya dipakai bila tidak ada hasil yang lebih tepat.
+   Kata penerima (ibu, pacar, bos, klien, kantor, ...) mengikuti teks kategori yang sudah dipakai di yk_seo_copy(). */
 function yk_sidx_cat_alias() {
 	return array(
 		'arrangements'            => 'arrangements arrangement flower arrangement rangkaian bunga karangan bunga',
 		'artificial-flowers'      => 'artificial flowers artificial flower artifisial bunga artificial bunga palsu bunga plastik bunga tiruan bunga imitasi bunga hias faux fake',
 		'artificial-christmas'    => 'artificial xmas artificial christmas natal artifisial dekorasi natal hiasan natal',
-		'birthday'                => 'birthday happy birthday hbd ulang tahun ultah bunga ulang tahun kado ulang tahun hadiah ulang tahun',
+		'birthday'                => 'birthday happy birthday hbd ulang tahun ultah bunga ulang tahun kado ulang tahun hadiah ulang tahun ibu mama mami bunda mother mom nenek oma ayah papa father dad sahabat teman friend bestie kakak adik saudara keluarga rekan kerja hari ibu mothers day',
 		'bouquet'                 => 'bouquets bouquet flower bouquet hand bouquet buket buket bunga bunga tangan',
 		'shop-by-budget'          => 'budget harga price',
 		'carnation'               => 'carnation carnations anyelir bunga anyelir',
 		'chinese-new-year'        => 'chinese new year cny lunar new year imlek tahun baru imlek sincia',
 		'christmas'               => 'christmas xmas merry christmas noel natal selamat natal hadiah natal kado natal',
 		'coming-soon'             => 'coming soon segera hadir',
-		'congratulations'         => 'congratulations congratulation congrats ucapan selamat selamat sukses grand opening peresmian pembukaan promosi jabatan',
+		'congratulations'         => 'congratulations congratulation congrats ucapan selamat selamat sukses grand opening peresmian pembukaan promosi jabatan bos boss atasan klien client kolega relasi bisnis rekan kerja kantor perusahaan corporate korporat',
 		'lebaran'                 => 'eid al fitr eid mubarak lebaran idul fitri idulfitri hari raya ramadan ramadhan',
-		'flower-boards'           => 'flower boards flower board papan bunga bunga papan karangan bunga papan papan ucapan',
+		'flower-boards'           => 'flower boards flower board papan bunga bunga papan karangan bunga papan papan ucapan relasi bisnis kantor perusahaan klien client corporate korporat',
 		'flower-boxes-baskets'    => 'flower boxes baskets flower box flower basket bloom box bunga box kotak bunga keranjang bunga',
 		'flowers'                 => 'flowers flower jenis bunga',
 		'fresh-flower-christmas'  => 'fresh flower xmas fresh flower christmas christmas flowers bunga natal segar rangkaian bunga natal',
 		'fresh-flowers'           => 'fresh flowers fresh flower bunga segar bunga asli bunga hidup',
 		'fresh-fruit-hampers'     => 'fresh fruit hampers fruit basket fruit hamper parcel buah parsel buah keranjang buah hampers buah buah segar',
-		'gift-hampers-christmas'  => 'gift hampers xmas christmas hampers christmas hamper christmas gift hampers natal parcel natal parsel natal bingkisan natal hadiah natal kado natal',
-		'graduation'              => 'graduation wisuda bunga wisuda kelulusan',
-		'hampers'                 => 'hampers hamper gift sets gift set gift parcel parsel bingkisan hadiah kado hampers korporat corporate gift',
+		'gift-hampers-christmas'  => 'gift hampers xmas christmas hampers christmas hamper christmas gift hampers natal parcel natal parsel natal bingkisan natal hadiah natal kado natal keluarga klien client relasi bisnis kantor perusahaan bos boss atasan corporate korporat',
+		'graduation'              => 'graduation wisuda bunga wisuda kelulusan anak teman sahabat wisudawan sarjana',
+		'hampers'                 => 'hampers hamper gift sets gift set gift parcel parsel bingkisan hadiah kado hampers korporat corporate gift keluarga klien client relasi bisnis kantor perusahaan bos boss atasan',
 		'lily'                    => 'lily lilies lili bunga lily bunga lili bakung casablanca',
-		'love-anniversary'        => 'love anniversary anniv romantic romantis cinta hari jadi kekasih pasangan pacar istri suami',
-		'new-baby-get-well'       => 'new baby newborn baby born get well soon get well bunga kelahiran bayi lahiran kelahiran bayi cepat sembuh lekas sembuh semoga cepat sembuh orang sakit rumah sakit jenguk',
-		'occasions'               => 'occasion occasions acara momen',
+		'love-anniversary'        => 'love anniversary anniv romantic romantis cinta hari jadi kekasih pasangan pacar istri suami girlfriend boyfriend wife husband gebetan',
+		'new-baby-get-well'       => 'new baby newborn baby born get well soon get well bunga kelahiran bayi lahiran kelahiran bayi cepat sembuh lekas sembuh semoga cepat sembuh orang sakit rumah sakit jenguk ibu baru pasien',
+		'occasions'               => 'occasion occasions acara',
 		'orchid'                  => 'orchid orchids anggrek bunga anggrek anggrek bulan phalaenopsis',
 		'rose'                    => 'rose roses mawar bunga mawar',
 		'budget-dibawah-500-ribu' => 'under rp500 000 under 500k di bawah 500 ribu dibawah 500 ribu 500rb murah bunga murah hemat terjangkau cheap affordable',
@@ -85,13 +88,13 @@ function yk_sidx_cat_alias() {
 		'budget-1-2-juta'         => 'rp1 juta 2 juta 1 juta 1jt 2jt',
 		'budget-2-3-juta'         => 'rp2 juta 3 juta 2 juta 2jt 3jt',
 		'budget-2-juta-keatas'    => 'rp2 juta ke atas keatas 2 juta up atas 2 juta diatas 2 juta 2jt',
-		'standing-flowers'        => 'standing flowers standing flower flower stand bunga standing karangan bunga standing standing bunga bunga berdiri',
+		'standing-flowers'        => 'standing flowers standing flower flower stand bunga standing karangan bunga standing standing bunga bunga berdiri relasi bisnis kantor perusahaan klien client corporate korporat',
 		'sunflower'               => 'sunflower sunflowers bunga matahari',
-		'sympathy-condolences'    => 'sympathy condolences condolence funeral bunga duka cita dukacita belasungkawa turut berduka berduka rumah duka pemakaman',
-		'table-arrangements'      => 'table centrepiece table centerpiece table arrangement table arrangements rangkaian bunga meja rangkaian meja bunga meja vas bunga',
+		'sympathy-condolences'    => 'sympathy condolences condolence funeral bunga duka cita dukacita belasungkawa turut berduka berduka rumah duka pemakaman keluarga duka almarhum almarhumah',
+		'table-arrangements'      => 'table centrepiece table centerpiece table arrangement table arrangements rangkaian bunga meja rangkaian meja bunga meja vas bunga rumah kantor lobi resepsionis',
 		'tulips'                  => 'tulips tulip bunga tulip',
-		'valentine'               => 'valentine valentines hari valentine bunga valentine hadiah valentine kado valentine',
-		'wedding-engagement'      => 'wedding engagement bridal bunga pernikahan nikah menikah kawinan lamaran tunangan pertunangan sangjit pengantin',
+		'valentine'               => 'valentine valentines hari valentine bunga valentine hadiah valentine kado valentine pacar kekasih pasangan',
+		'wedding-engagement'      => 'wedding engagement bridal bunga pernikahan nikah menikah kawinan lamaran tunangan pertunangan sangjit pengantin mempelai',
 	);
 }
 
@@ -99,7 +102,7 @@ function yk_sidx_cat_alias() {
    Pemicu dicocokkan per kata utuh. Arah khusus -> umum (burgundy menambah "red merah", tidak sebaliknya). */
 function yk_sidx_rules() {
 	return array(
-		array( 'red merah', array( 'red', 'merah', 'crimson', 'scarlet', 'ruby', 'burgundy', 'maroon', 'merlot', 'bordeaux' ) ),
+		array( 'red merah', array( 'red', 'merah', 'crimson', 'scarlet', 'burgundy', 'maroon', 'marun' ) ), // tanpa bordeaux/merlot/ruby: nama produk, belum tentu merah (warna sebenarnya dari foto)
 		array( 'white putih', array( 'white', 'putih', 'ivory' ) ),
 		array( 'pink', array( 'pink', 'blush', 'magenta', 'fuchsia', 'rosy' ) ),
 		array( 'yellow kuning', array( 'yellow', 'kuning', 'lemon' ) ),
@@ -107,7 +110,7 @@ function yk_sidx_rules() {
 		array( 'blue biru', array( 'blue', 'biru', 'sapphire' ) ),
 		array( 'orange oranye jingga', array( 'orange', 'oranye', 'jingga' ) ),
 		array( 'green hijau', array( 'green', 'hijau', 'emerald', 'lime' ) ),
-		array( 'gold emas', array( 'gold', 'golden', 'emas', 'gilded' ) ),
+		array( 'gold emas', array( 'gold', 'golden', 'emas', 'gilded', 'bronze' ) ),
 		array( 'peach salem', array( 'peach', 'salem', 'coral' ) ),
 		array( 'cream krem', array( 'cream', 'krem', 'champagne', 'ivory' ) ),
 		array( 'pastel warna lembut', array( 'pastel' ) ),
@@ -130,7 +133,7 @@ function yk_sidx_rules() {
 		array( 'daisy aster', array( 'daisy' ) ),
 		array( 'poinsettia kastuba', array( 'poinsettia' ) ),
 		array( 'preserved flower bunga awetan bunga abadi', array( 'preserved' ) ),
-		array( 'pine cemara pinus', array( 'pine' ) ),
+		array( 'pine cemara pinus', array( 'pine', 'pinus', 'cemara' ) ),
 
 		array( 'bouquet bouquets buket bunga tangan', array( 'bouquet', 'bouquets', 'buket' ) ),
 		array( 'hampers hamper parcel parsel bingkisan gift hadiah kado', array( 'hamper', 'hampers', 'gift', 'parcel' ) ),
@@ -139,7 +142,7 @@ function yk_sidx_rules() {
 		array( 'vase vas pot table centrepiece centerpiece rangkaian meja bunga meja', array( 'vase', 'vas', 'urn', 'bowl', 'pot', 'centrepiece', 'centerpiece', 'topiary' ) ),
 		array( 'box kotak flower box bunga box', array( 'box' ) ),
 		array( 'basket keranjang', array( 'basket', 'baskets', 'keranjang' ) ),
-		array( 'bag tas', array( 'bag' ) ),
+		array( 'bag tas', array( 'bag', 'tas' ) ),
 		array( 'wreath krans karangan bunga', array( 'wreath' ) ),
 
 		array( 'bear teddy boneka beruang doll', array( 'bear', 'teddy', 'boneka' ) ),
@@ -147,8 +150,21 @@ function yk_sidx_rules() {
 		array( 'chocolate chocolates cokelat coklat', array( 'chocolate', 'chocolates', 'choco', 'cokelat', 'coklat' ) ),
 		array( 'cake cookies kue kue kering biskuit', array( 'cake', 'cookies', 'kue', 'biskuit' ) ),
 		array( 'snack snacks camilan cemilan makanan ringan', array( 'snack', 'snacks', 'camilan', 'gourmet' ) ),
-		array( 'tea set teh cangkir cup porselen', array( 'tea set', 'porcelain', 'tableware' ) ),
-		array( 'candle lilin lantern lentera', array( 'candle', 'candles', 'candlestick', 'candlelight', 'lantern' ) ),
+		array( 'tea set teh cangkir cup', array( 'tea set', 'cangkir', 'teacup' ) ),
+		array( 'porcelain porselen keramik ceramic tableware piring mangkuk plate', array( 'porcelain', 'porselen', 'tableware', 'piring', 'mangkuk', 'cangkir', 'tea set' ) ),
+		array( 'candle lilin', array( 'candle', 'candles', 'candlestick', 'candlelight', 'lilin' ) ),
+		array( 'lantern lentera', array( 'lantern', 'lentera' ) ),
+		array( 'reindeer deer rusa', array( 'reindeer', 'deer', 'rusa' ) ),
+		array( 'christmas tree pohon natal', array( 'pohon natal', 'christmas tree' ) ),
+		array( 'santa sinterklas santa claus', array( 'santa' ) ),
+		array( 'snowman manusia salju', array( 'snowman' ) ),
+		array( 'gnome kurcaci', array( 'gnome' ) ),
+		array( 'jar toples', array( 'jar', 'toples' ) ),
+		array( 'angpao red packet', array( 'angpao' ) ),
+		array( 'berry beri', array( 'berry', 'berries' ) ),
+		array( 'glass kaca', array( 'glass', 'kaca' ) ),
+		array( 'wood wooden kayu', array( 'wooden', 'kayu' ) ),
+		array( 'drink minuman', array( 'minuman', 'wine' ) ),
 		array( 'fruit fruits buah', array( 'fruit', 'fruits', 'buah' ) ),
 		array( 'heart hati', array( 'heart', 'hati' ) ),
 		array( 'pearl mutiara', array( 'pearl', 'mutiara' ) ),
@@ -158,9 +174,9 @@ function yk_sidx_rules() {
 		array( 'sympathy condolences duka cita belasungkawa', array( 'sympathy', 'condolence', 'condolences', 'duka' ) ),
 		array( 'congratulations ucapan selamat sukses', array( 'congratulation', 'congratulations', 'success' ) ),
 		array( 'graduation wisuda kelulusan', array( 'graduation', 'wisuda' ) ),
-		array( 'birthday ulang tahun ultah', array( 'birthday' ) ),
+		array( 'birthday ulang tahun ultah', array( 'birthday', 'ulang tahun' ) ),
 		array( 'christmas xmas natal noel', array( 'christmas', 'noel', 'xmas', 'natal', 'santa', 'candycane', 'candy cane', 'reindeer', 'nutcracker', 'holly', 'winter' ) ),
-		array( 'chinese new year imlek cny', array( 'fortune', 'prosperity', 'pussy willow', 'imlek' ) ),
+		array( 'chinese new year imlek cny', array( 'fortune', 'prosperity', 'pussy willow', 'imlek', 'angpao' ) ),
 		array( 'love cinta romantis romantic', array( 'love', 'romantic', 'romance', 'sweetheart', 'sweethearts', 'cupid', 'soulmates' ) ),
 		array( 'artificial artifisial bunga palsu bunga plastik tiruan', array( 'artificial', 'artifisial' ) ),
 		array( 'import imported impor bunga impor', array( 'import', 'imported', 'impor' ) ),
@@ -198,6 +214,273 @@ function yk_sidx_col() {
 		989490 => 'merah oranye warna-warni camilan snack', 989495 => 'hijau putih camilan snack', 989498 => 'hijau putih camilan snack', 989500 => 'ungu putih cokelat', 989502 => 'hijau pink warna-warni camilan snack',
 		989504 => 'putih pink tea set', 989506 => 'hijau putih camilan snack', 989508 => 'putih pink tea set kue', 989512 => 'pink putih', 989514 => 'putih emas tea set gelas',
 		989522 => 'buah pink putih hijau keranjang',
+	);
+}
+
+/* Kata kunci warna + isi yang terlihat di foto untuk 259 produk yang belum punya (dilihat satu per satu, 17 Des 2026).
+   Format sama dengan yk_sidx_col(): bahasa Indonesia; padanan Inggris ditambahkan otomatis oleh yk_sidx_rules().
+   Produk baru: tambahkan satu baris  ID => 'warna bunga isi',  lalu deploy. */
+function yk_sidx_col_foto() {
+	return array(
+		990940 => 'putih emas krem set cangkir lilin pohon natal',
+		990939 => 'merah putih set cangkir gnome pohon natal',
+		990938 => 'merah cokelat kue boneka beruang',
+		990937 => 'merah putih set cangkir boneka beruang santa poinsettia',
+		990936 => 'hitam emas toples lentera poinsettia',
+		990935 => 'emas camilan snack minuman',
+		990934 => 'merah cokelat camilan snack poinsettia pohon natal',
+		990933 => 'merah emas perak lilin mawar',
+		990932 => 'merah hijau perak santa pinus berry',
+		990931 => 'merah putih lilin poinsettia rusa pohon natal',
+		990930 => 'emas putih lilin santa poinsettia pohon natal',
+		990929 => 'merah putih rusa mawar poinsettia pohon natal',
+		990928 => 'emas putih lilin poinsettia pohon natal',
+		990927 => 'merah emas lilin snowman pohon natal',
+		990917 => 'putih krem emas mawar',
+		990926 => 'krem peach emas pohon natal',
+		990923 => 'merah emas bronze',
+		990922 => 'hijau kuning biru merah buah berry',
+		990921 => 'emas hijau putih snowman poinsettia lilin',
+		990920 => 'merah poinsettia vas',
+		990919 => 'merah oranye vas',
+		990916 => 'emas kuning merah vas lilin',
+		990915 => 'merah poinsettia berry',
+		990914 => 'emas putih merah poinsettia lilin',
+		990913 => 'merah pink mawar rusa box',
+		990911 => 'pink kuning merah mawar lily box',
+		990910 => 'krem peach merah mawar',
+		990909 => 'merah kuning biru mawar lily boneka beruang box',
+		990908 => 'merah pink mawar lilin box',
+		990912 => 'pink putih emas lily mawar lilin',
+		990907 => 'peach krem kuning merah mawar vas',
+		990905 => 'kuning oranye peach putih mawar box',
+		990904 => 'pink putih lily mawar box',
+		990903 => 'putih pink magenta lily mawar box',
+		990902 => 'merah putih mawar lily santa box',
+		990901 => 'putih merah lily mawar rusa',
+		990900 => 'merah oranye peach pink mawar box',
+		990899 => 'merah hijau mawar boneka beruang box',
+		990898 => 'pink merah kuning warna warni vas',
+		990897 => 'merah mawar boneka beruang box',
+		990896 => 'pink mawar pita box',
+		990895 => 'merah putih pink lily mawar',
+		990894 => 'merah putih mawar pita santa',
+		990893 => 'merah putih mawar lily vas kaca',
+		990892 => 'putih peach pink lily box',
+		990941 => 'hijau putih set cangkir',
+		990581 => 'merah emas pink kuning',
+		990580 => 'biru merah pink kuning',
+		990579 => 'merah biru pink',
+		990325 => 'merah pink peach mawar balon box',
+		990324 => 'pink lily mawar',
+		990323 => 'putih hijau calla lily',
+		990322 => 'putih calla lily mawar',
+		990321 => 'merah magenta pink mawar krisan',
+		990320 => 'pink merah putih gerbera mawar box kayu',
+		990319 => 'putih merah kuning ungu warna warni anyelir',
+		990318 => 'putih anggrek',
+		990317 => 'peach pink mawar',
+		990316 => 'merah pink magenta mawar krisan vas',
+		990315 => 'biru putih delphinium',
+		990314 => 'pink ungu krem anyelir pita',
+		990313 => 'putih hijau',
+		990312 => 'ungu biru krisan',
+		990311 => 'kuning krem bunga matahari',
+		990310 => 'pink magenta ungu mawar',
+		990309 => 'peach hijau biru anggrek',
+		990308 => 'kuning oranye peach bunga matahari',
+		990307 => 'merah putih biru pink warna warni mawar lily',
+		990305 => 'biru putih krem hydrangea mawar box',
+		990304 => 'pink mawar',
+		990303 => 'biru ungu krisan',
+		990302 => 'pink ungu gerbera box',
+		990301 => 'putih ungu pink anggrek mawar vas kaca',
+		990300 => 'merah putih biru pink warna warni mawar lily',
+		990299 => 'merah mawar',
+		990298 => 'merah ungu mawar pita box',
+		990297 => 'pink merah anggrek mawar',
+		990296 => 'biru ungu putih anggrek',
+		990295 => 'pink ungu anyelir vas kaca',
+		990293 => 'pink putih hijau mawar lily box',
+		990292 => 'ungu biru pink putih anggrek',
+		990291 => 'peach kuning krem mawar',
+		990290 => 'biru putih hydrangea',
+		990289 => 'pink biru pastel calla lily box',
+		990288 => 'putih biru calla lily',
+		990287 => 'peach pink anyelir box',
+		990286 => 'pink merah ungu mawar box ulang tahun',
+		990285 => 'putih hijau hydrangea',
+		990284 => 'kuning putih mawar',
+		990283 => 'putih pink merah lily mawar vas',
+		990282 => 'pink magenta mawar',
+		990281 => 'putih pink pastel mawar',
+		990279 => 'pink ungu putih mawar',
+		990278 => 'biru putih hydrangea anggrek',
+		990277 => 'pink ungu putih mawar anggrek',
+		990275 => 'putih krem kuning mawar',
+		990274 => 'peach oranye mawar vas',
+		990273 => 'pink magenta ungu putih mawar lily keranjang',
+		990272 => 'kuning oranye lily',
+		990271 => 'merah magenta putih mawar krisan lily box',
+		990270 => 'kuning peach lily tulip box',
+		990269 => 'pink putih biru mawar delphinium box',
+		990268 => 'pink mawar box',
+		990267 => 'pink peach putih mawar box',
+		990264 => 'pink magenta putih mawar pita',
+		990262 => 'peach pink emas anyelir',
+		990260 => 'putih pink krem mawar',
+		990258 => 'putih anggrek mawar vas',
+		990257 => 'pink mawar anggrek box',
+		990256 => 'pink putih biru lily anyelir box',
+		990254 => 'merah putih biru mawar lily box',
+		990253 => 'biru putih lily',
+		990252 => 'putih kuning lily boneka beruang wisuda',
+		990251 => 'pink ungu biru anyelir krisan mutiara box',
+		990250 => 'putih mawar',
+		989927 => 'biru kuning merah',
+		989926 => 'merah kuning emas',
+		989925 => 'hijau merah kuning',
+		989924 => 'hijau ungu merah oranye',
+		989923 => 'merah ungu pink',
+		989922 => 'kuning hijau pink biru',
+		989886 => 'pink lily',
+		989885 => 'ungu lavender mawar',
+		989884 => 'pink mawar',
+		989883 => 'peach oranye kuning putih mawar lily',
+		990420 => 'pink merah putih mawar baby breath hati box',
+		990419 => 'biru putih krem daisy',
+		990418 => 'putih pink mawar tas',
+		990416 => 'putih hijau',
+		990415 => 'pink krem mawar',
+		990414 => 'pink magenta ungu mawar pita box',
+		990413 => 'pink marun mawar pita box',
+		990412 => 'pink merah putih mawar anggrek',
+		990411 => 'magenta pink ungu biru krisan vas',
+		990410 => 'oranye peach putih mawar vas',
+		990409 => 'kuning krem lily',
+		990408 => 'merah mawar pita box boneka beruang',
+		990407 => 'kuning oranye tulip lily box',
+		989836 => 'krem pink merah vas kaca',
+		989835 => 'peach krem oranye vas kaca',
+		989834 => 'merah mawar',
+		989832 => 'putih emas hijau mawar lilin pinus box',
+		989831 => 'merah emas hijau mawar lilin pinus',
+		989830 => 'merah hijau perak mawar lilin box',
+		989829 => 'putih merah hijau lily pinus box',
+		989828 => 'putih merah anggrek berry',
+		989827 => 'ungu camilan snack pita santa box',
+		989826 => 'merah emas camilan snack pinus box',
+		989825 => 'merah hijau camilan snack box',
+		989824 => 'biru hijau camilan snack box',
+		989823 => 'emas krem putih lilin mawar pinus box',
+		989822 => 'putih biru pink mangkuk porselen box',
+		989821 => 'biru putih emas hydrangea mangkuk porselen',
+		989820 => 'putih pink porselen piring toples',
+		989819 => 'emas krem putih lentera lilin box',
+		989818 => 'emas putih krem lilin pinus mawar box',
+		989817 => 'merah santa pita box',
+		989816 => 'hijau piring mangkuk rusa box',
+		989815 => 'putih merah hijau piring santa box',
+		989814 => 'putih merah mangkuk box',
+		989813 => 'emas putih lilin santa box',
+		989811 => 'merah hijau pinus box',
+		989810 => 'pink merah lilin vas',
+		989808 => 'pink putih merah mawar',
+		989807 => 'putih merah pink krisan mawar',
+		989806 => 'putih merah ungu anggrek',
+		989805 => 'magenta pink ungu lily mawar box',
+		989803 => 'oranye peach biru hijau mawar hydrangea',
+		989802 => 'pink putih peach mawar box',
+		989801 => 'merah marun lily box',
+		989797 => 'merah mawar pita box',
+		989796 => 'pink ungu biru lily vas',
+		989795 => 'ungu pink putih lisianthus box',
+		989794 => 'putih pink lily mawar',
+		989793 => 'peach krem emas mawar lilin',
+		989792 => 'merah putih lilin santa baby breath box',
+		989791 => 'merah pink lily mawar',
+		989790 => 'merah mawar pita box',
+		989789 => 'biru putih merah mawar santa box',
+		989788 => 'merah mawar pita box',
+		989787 => 'putih pink anggrek box',
+		989786 => 'pink putih anggrek mawar box',
+		989785 => 'ungu biru pink anggrek hydrangea',
+		989784 => 'ungu pink biru mawar box',
+		989783 => 'krem putih emas mawar lilin',
+		989782 => 'merah marun pink mawar box',
+		989781 => 'biru putih krem hydrangea box',
+		989780 => 'kuning oranye biru lily mawar box',
+		989779 => 'pink ungu mawar vas kaca',
+		989778 => 'pink ungu biru lisianthus vas kaca',
+		989777 => 'merah pink putih gerbera daisy',
+		989776 => 'pink mawar',
+		989775 => 'peach kuning mawar box',
+		989774 => 'pink magenta mawar',
+		989773 => 'pink ungu mawar boneka beruang cokelat box',
+		989772 => 'putih krem kuning mawar',
+		989771 => 'peach oranye mawar',
+		989770 => 'pink magenta mawar',
+		989769 => 'pastel pink biru putih mawar hati balon box ulang tahun',
+		989768 => 'ungu pink mawar boneka beruang cokelat box',
+		989767 => 'pink mawar',
+		989766 => 'pink merah mawar box',
+		989765 => 'ungu pink mawar boneka beruang cokelat box',
+		989764 => 'kuning peach bunga matahari mawar',
+		989763 => 'kuning peach putih bunga matahari mawar',
+		989762 => 'ungu pink mawar',
+		989761 => 'ungu pink mawar',
+		989760 => 'ungu putih krem mawar box',
+		989759 => 'pink putih lily',
+		989758 => 'pink putih pastel mawar',
+		989757 => 'pink putih anyelir vas',
+		989756 => 'pink anyelir boneka beruang box',
+		989755 => 'pink anyelir boneka beruang',
+		989754 => 'pink merah tulip boneka beruang',
+		989753 => 'pink putih mawar boneka beruang',
+		989752 => 'oranye putih lily anggrek',
+		989751 => 'pink merah mawar kue box',
+		989750 => 'ungu biru pink hydrangea mawar',
+		989749 => 'ungu biru pink hydrangea mawar',
+		989748 => 'pink kuning hijau anggrek camilan snack cokelat box',
+		989747 => 'putih krem biru kuning mawar hydrangea',
+		989746 => 'hijau pink camilan snack box',
+		989745 => 'putih hijau camilan snack cokelat box',
+		989744 => 'pink krem mawar baby breath',
+		989743 => 'hijau putih peach camilan snack biskuit box',
+		989742 => 'kuning oranye putih lily lentera vas',
+		989741 => 'ungu anggrek cokelat camilan snack pita box',
+		989740 => 'ungu anggrek cokelat camilan snack pita box',
+		989739 => 'ungu peach pink kuning hydrangea mawar',
+		989738 => 'merah oranye kuning mawar tulip',
+		989737 => 'pink lily',
+		989736 => 'krem peach putih oranye mawar anggrek vas',
+		989735 => 'peach oranye hijau mawar',
+		989734 => 'oranye kuning krem mawar box',
+		989733 => 'putih calla lily',
+		989732 => 'pink baby breath',
+		989731 => 'krem peach putih mawar anggrek',
+		989730 => 'pink merah putih mawar lily anggrek box',
+		989729 => 'ungu biru mawar',
+		989728 => 'peach oranye hijau lily',
+		989727 => 'pink anyelir',
+		989726 => 'pink putih merah lily tulip mawar',
+		989725 => 'peach pink krem mawar rusa',
+		989724 => 'merah putih cokelat boneka beruang box',
+		989723 => 'merah putih camilan snack biskuit box',
+		989722 => 'hijau putih camilan snack santa box',
+		989721 => 'merah hijau putih mawar camilan snack cokelat box',
+		989720 => 'merah hijau putih mawar camilan snack cokelat box',
+		989718 => 'putih pink merah anggrek lily',
+		989717 => 'pink magenta mawar',
+		989716 => 'merah pink mawar boneka beruang box',
+		989715 => 'pink ungu merah mawar boneka beruang box',
+		989714 => 'merah emas angpao pussy willow',
+		989713 => 'pink magenta merah mawar',
+		989712 => 'merah putih anyelir angpao pita',
+		989711 => 'pink biru merah anyelir hati mutiara',
+		989710 => 'pink putih biru anyelir vas',
+		989709 => 'putih peach kuning oranye lily box',
+		989708 => 'putih hijau krem tea set',
 	);
 }
 
@@ -239,7 +522,7 @@ function yk_sidx_build() {
 	$home  = untrailingslashit( home_url() );
 	$alias = yk_sidx_cat_alias();
 	$rules = yk_sidx_rules();
-	$col   = yk_sidx_col();
+	$col   = yk_sidx_col() + yk_sidx_col_foto();
 	$trig  = array();
 	foreach ( $rules as $i => $r ) {
 		foreach ( $r[1] as $t ) {
@@ -441,9 +724,35 @@ return LOADING}
 var STOP={untuk:1,buat:1,dan:1,and:1,'for':1,the:1,of:1,di:1,ke:1,yang:1,dengan:1,'with':1,a:1,an:1};
 var FIX={boquet:'bouquet',bouqet:'bouquet',bouquete:'bouquet',bouket:'bouquet',buqet:'buket',bucket:'buket',bukett:'buket',hampres:'hampers',hampes:'hampers',hempers:'hampers',parcell:'parcel',parsell:'parsel',chrismas:'christmas',christmast:'christmas',crismas:'christmas',xmass:'xmas',aniversary:'anniversary',anniversari:'anniversary',aniv:'anniv',wisudah:'wisuda',mawr:'mawar',angrek:'anggrek',lilly:'lily',tulib:'tulip',hidrangea:'hydrangea',ultha:'ultah',coklat:'cokelat',kondolen:'condolence',standingflower:'standing',flowerboard:'board',flowerbox:'box'};
 function toks(q){var t=norm(q).replace(/\bmerah (muda|jambu)\b/g,'pink').replace(/\b(merah|ungu|biru|hijau|kuning|pink|oranye|cokelat|coklat) (muda|tua)\b/g,'$1').split(' ').filter(Boolean).map(function(k){return FIX[k]||k});var s=t.filter(function(k){return!STOP[k]});return s.length?s:t}
-function run(t,pre,weak){var out=[],ph=t.length>1?' '+t.join(' '):'',full=' '+t.join(' ')+' ';
+/* --- harga: "di bawah 1 juta", "max 500rb", "1-2 juta", "500 ribuan", "di atas 2 juta", "2 juta ke atas", "budget 750 ribu" --- */
+function nval(a,u){var z=a.replace(/\s/g,''),v;u=u||'';
+if(/^(jt|juta|jutaan)$/.test(u))return(/[.,]\d{3}/.test(z)?parseFloat(z.replace(/[.,]/g,'')):parseFloat(z.replace(',','.')))*1e6;
+if(/^(rb|ribu|ribuan|k)$/.test(u))return parseFloat(z.replace(/[.,]/g,''))*1e3;
+if(/^\d{1,2}[.,]\d$/.test(z))return parseFloat(z.replace(',','.'))*1e6;
+v=parseFloat(z.replace(/[.,]/g,''));return v<=20?v*1e6:(v<1e4?v*1e3:v)}
+var NN='(\\d+(?:[.,]\\d+)*)',UU='\\s*(jutaan|ribuan|juta|ribu|jt|rb|k)?(?![a-z0-9])';
+var RX=[[new RegExp(NN+UU+'\\s*(?:ke\\s*atas|keatas|and up|& up|up(?![a-z])|\\+)'),'lo'],
+[new RegExp('(?:di\\s*atas|diatas|above|over|lebih dari|minimal|minimum|min)\\s*'+NN+UU),'lo'],
+[new RegExp(NN+UU+'\\s*(?:-|sampai|hingga|s\\/d|sd|to)\\s*'+NN+UU),'rg'],
+[new RegExp('(?:di\\s*bawah|dibawah|under|below|kurang dari|maksimal|maks|max|budget|bujet)\\s*'+NN+UU),'hi'],
+[new RegExp(NN+'\\s*(juta|ribu|jt|rb|k)\\s+'+NN+'\\s*(juta|ribu|jt|rb|k)(?![a-z0-9])'),'rg'],
+[new RegExp(NN+'\\s*(jutaan|ribuan)(?![a-z0-9])'),'an'],
+[new RegExp(NN+'\\s*(juta|ribu|jt|rb|k)(?![a-z0-9])'),'ar']];
+function px(q){var z=(q||'').toString().toLowerCase().replace(/[\u2013\u2014]/g,'-').replace(/rp\.?\s*/g,''),m,i,f=null,k,a,b;
+for(i=0;i<RX.length&&!f;i++){m=RX[i][0].exec(z);if(!m)continue;k=RX[i][1];a=nval(m[1],m[2]);
+if(k==='lo')f={lo:a,hi:1/0,d:1};
+else if(k==='hi')f={lo:0,hi:a,d:-1};
+else if(k==='rg'){b=nval(m[3],m[4]);if(a>b)a=nval(m[1],m[4]);f={lo:a,hi:b,d:1}}
+else if(k==='an')f={lo:a,hi:a+(m[2]==='jutaan'?999999:99999),d:1};
+else f={lo:a*0.5,hi:a*1.05,d:-1};/* "buket 500 ribu" = sekitar/paling mahal segitu */
+if(!(f.hi>=1e4)||!(f.lo>=0)||f.lo>f.hi){f=null;continue}
+z=z.replace(m[0],' ')}
+if(f)z=z.replace(/\b(harga|budget|bujet|rupiah|idr|price|seharga)\b/g,' ');
+return{q:f?z:q,f:f}}
+/* mode 0 = kata utuh (kata terakhir boleh baru awalan, karena masih diketik) · 1 = awalan kata · 2 = potongan kata */
+function run(t,mode,weak){var out=[],ph=t.length>1?' '+t.join(' '):'',full=' '+t.join(' ')+' ';
 for(var j=0;j<IDX.length;j++){var x=IDX[j],s=0,ok=true,f;
-for(var i=0;i<t.length;i++){var k=(pre?' ':'')+t[i];
+for(var i=0;i<t.length;i++){var k=mode===2?t[i]:' '+t[i]+(mode===0&&i<t.length-1?' ':'');
 if(x.nn.indexOf(k)>-1){f=x.nn;s+=3;if(x.nn.indexOf(' '+t[i])===0)s+=2}
 else if(x.s.indexOf(k)>-1){f=x.s;s+=2}
 else if(x.a.indexOf(k)>-1){f=x.a;s+=1.5}
@@ -455,8 +764,14 @@ if(!ok)continue;
 if(ph){if(x.nn.indexOf(ph)>-1)s+=6;else if(x.s.indexOf(ph)>-1)s+=4;else if(x.a.indexOf(ph)>-1)s+=3;else if(weak&&x.w.indexOf(ph)>-1)s+=1}
 out.push({x:x,s:s,e:x.nn===full?1:0})}
 return out}
-/* 1) semua kata cocok di nama / nama SEO / kategori · 2) boleh lewat judul SEO kategori · 3) cocok sebagian kata */
-function search(q){var t=toks(q);if(!t.length||!IDX)return[];var r=run(t,true,false);if(!r.length)r=run(t,true,true);if(!r.length)r=run(t,false,true);
+/* 1) kata utuh di nama / nama SEO / kategori · 2) awalan kata · 3) boleh lewat judul SEO kategori · 4) potongan kata.
+   Dengan harga: hanya produk berharga dalam rentang; "di bawah X" = yang paling dekat ke X dulu, lainnya termurah dulu. */
+var TIER=[[0,false],[1,false],[1,true],[2,true]];
+function search(q){if(!IDX)return[];var P=px(q),f=P.f,t=toks(P.q),r=[],i;if(!t.length&&!f)return[];
+function inr(o){return o.x.p>0&&o.x.p>=f.lo&&o.x.p<=f.hi}
+if(!t.length){r=IDX.map(function(x){return{x:x,s:0,e:0}}).filter(inr)}
+else for(i=0;i<TIER.length&&!r.length;i++){r=run(t,TIER[i][0],TIER[i][1]);if(f)r=r.filter(inr)}
+if(f)return r.sort(function(a,b){return(b.s-a.s)||(f.d<0?b.x.p-a.x.p:a.x.p-b.x.p)||(a.x.o-b.x.o)}).map(function(r){return r.x});
 return r.sort(function(a,b){return(b.e-a.e)||((b.x.p>0)-(a.x.p>0))||(b.s-a.s)||(a.x.o-b.x.o)}).map(function(r){return r.x})}
 function rp(n){return n>0?'Rp'+Number(n).toLocaleString('id-ID'):'Tanya harga'}
 function esc(s){var d=document.createElement('div');d.textContent=s;return d.innerHTML}
