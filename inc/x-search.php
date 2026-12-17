@@ -12,6 +12,7 @@
 //   disajikan langsung server tanpa PHP, disimpan di browser 3 jam.
 // - Tiap produk: nama lengkap, nama SEO (yk_seo_kw / label otomatis), caption, kata kunci warna lama,
 //   semua kategori + induknya, nama SEO kategori (judul Google), padanan Indonesia <-> Inggris.
+// - Tingkat kecocokan: nama produk > nama SEO/caption/padanan kata > kategori > judul SEO kategori (hanya bila tak ada yang lebih tepat).
 // - Padanan kata dari nama produk (Red -> merah, Rose -> mawar, Bouquet -> buket, dst.) lewat yk_sidx_rules().
 // - File dibuat ulang otomatis saat produk/kategori disimpan, saat file ini di-deploy, dan 2x sehari.
 // - Produk musiman yang disembunyikan (x-musim-sembunyi.php) dan produk "hidden" tidak ikut.
@@ -27,7 +28,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'YK_SIDX_VER', '2' );
+define( 'YK_SIDX_VER', '3' );
 
 function yk_sidx_path() {
 	$u = wp_upload_dir( null, false );
@@ -46,37 +47,39 @@ function yk_sidx_norm( $s ) {
 	return trim( preg_replace( '/\s+/', ' ', $s ) );
 }
 
-/* Nama kategori: padanan Indonesia + Inggris + variasi ejaan, per slug. Judul SEO kategori ditambahkan otomatis dari yk_seo_copy(). */
+/* Nama kategori: padanan Indonesia + Inggris + variasi ejaan, per slug. Isi HANYA sinonim kategori itu sendiri
+   (jangan gabungan dengan konsep lain seperti "hampers natal" di kategori Christmas: semua produk Natal jadi cocok dengan "hampers").
+   Judul SEO kategori (yk_seo_copy) ikut otomatis sebagai kecocokan lemah: hanya dipakai bila tidak ada hasil yang lebih tepat. */
 function yk_sidx_cat_alias() {
 	return array(
 		'arrangements'            => 'arrangements arrangement flower arrangement rangkaian bunga karangan bunga',
-		'artificial-flowers'      => 'artificial flowers artificial flower bunga artifisial bunga artificial bunga palsu bunga plastik bunga tiruan bunga imitasi bunga hias faux fake',
-		'artificial-christmas'    => 'artificial xmas artificial christmas rangkaian natal artifisial dekorasi natal hiasan natal bunga natal artificial christmas arrangement',
-		'birthday'                => 'birthday happy birthday hbd bunga ulang tahun ultah kado ulang tahun hadiah ulang tahun',
-		'bouquet'                 => 'bouquets bouquet flower bouquet hand bouquet buket buket bunga bunga tangan bunga buket',
+		'artificial-flowers'      => 'artificial flowers artificial flower artifisial bunga artificial bunga palsu bunga plastik bunga tiruan bunga imitasi bunga hias faux fake',
+		'artificial-christmas'    => 'artificial xmas artificial christmas natal artifisial dekorasi natal hiasan natal',
+		'birthday'                => 'birthday happy birthday hbd ulang tahun ultah bunga ulang tahun kado ulang tahun hadiah ulang tahun',
+		'bouquet'                 => 'bouquets bouquet flower bouquet hand bouquet buket buket bunga bunga tangan',
 		'shop-by-budget'          => 'budget harga price',
 		'carnation'               => 'carnation carnations anyelir bunga anyelir',
-		'chinese-new-year'        => 'chinese new year cny lunar new year imlek tahun baru imlek sincia bunga imlek hampers imlek',
-		'christmas'               => 'christmas xmas merry christmas noel natal bunga natal hampers natal parcel natal hadiah natal kado natal selamat natal',
+		'chinese-new-year'        => 'chinese new year cny lunar new year imlek tahun baru imlek sincia',
+		'christmas'               => 'christmas xmas merry christmas noel natal selamat natal hadiah natal kado natal',
 		'coming-soon'             => 'coming soon segera hadir',
-		'congratulations'         => 'congratulations congratulation congrats bunga ucapan selamat selamat sukses grand opening peresmian pembukaan promosi jabatan',
-		'lebaran'                 => 'eid al fitr eid mubarak lebaran idul fitri idulfitri hari raya ramadan ramadhan hampers lebaran parcel lebaran',
-		'flower-boards'           => 'flower boards flower board papan bunga bunga papan karangan bunga papan papan ucapan papan bunga grand opening papan bunga wedding papan bunga pernikahan papan bunga hut perusahaan peresmian kantor',
-		'flower-boxes-baskets'    => 'flower boxes baskets flower box flower basket bloom box hat box bunga box kotak bunga keranjang bunga',
+		'congratulations'         => 'congratulations congratulation congrats ucapan selamat selamat sukses grand opening peresmian pembukaan promosi jabatan',
+		'lebaran'                 => 'eid al fitr eid mubarak lebaran idul fitri idulfitri hari raya ramadan ramadhan',
+		'flower-boards'           => 'flower boards flower board papan bunga bunga papan karangan bunga papan papan ucapan',
+		'flower-boxes-baskets'    => 'flower boxes baskets flower box flower basket bloom box bunga box kotak bunga keranjang bunga',
 		'flowers'                 => 'flowers flower jenis bunga',
 		'fresh-flower-christmas'  => 'fresh flower xmas fresh flower christmas christmas flowers bunga natal segar rangkaian bunga natal',
 		'fresh-flowers'           => 'fresh flowers fresh flower bunga segar bunga asli bunga hidup',
 		'fresh-fruit-hampers'     => 'fresh fruit hampers fruit basket fruit hamper parcel buah parsel buah keranjang buah hampers buah buah segar',
 		'gift-hampers-christmas'  => 'gift hampers xmas christmas hampers christmas hamper christmas gift hampers natal parcel natal parsel natal bingkisan natal hadiah natal kado natal',
-		'graduation'              => 'graduation graduation bouquet wisuda buket wisuda bunga wisuda kelulusan',
+		'graduation'              => 'graduation wisuda bunga wisuda kelulusan',
 		'hampers'                 => 'hampers hamper gift sets gift set gift parcel parsel bingkisan hadiah kado hampers korporat corporate gift',
 		'lily'                    => 'lily lilies lili bunga lily bunga lili bakung casablanca',
-		'love-anniversary'        => 'love anniversary anniv romantic bunga anniversary bunga untuk pacar romantis cinta hari jadi kekasih pasangan istri suami',
+		'love-anniversary'        => 'love anniversary anniv romantic romantis cinta hari jadi kekasih pasangan pacar istri suami',
 		'new-baby-get-well'       => 'new baby newborn baby born get well soon get well bunga kelahiran bayi lahiran kelahiran bayi cepat sembuh lekas sembuh semoga cepat sembuh orang sakit rumah sakit jenguk',
 		'occasions'               => 'occasion occasions acara momen',
 		'orchid'                  => 'orchid orchids anggrek bunga anggrek anggrek bulan phalaenopsis',
-		'rose'                    => 'rose roses mawar bunga mawar buket mawar',
-		'budget-dibawah-500-ribu' => 'under rp500 000 under 500k di bawah 500 ribu dibawah 500 ribu 500rb murah buket bunga murah bunga murah hemat terjangkau cheap affordable',
+		'rose'                    => 'rose roses mawar bunga mawar',
+		'budget-dibawah-500-ribu' => 'under rp500 000 under 500k di bawah 500 ribu dibawah 500 ribu 500rb murah bunga murah hemat terjangkau cheap affordable',
 		'budget-500-ribu-1-juta'  => 'rp500 ribu 1 juta 500 ribu 500rb 500k 1jt di bawah 1 juta dibawah 1 juta under 1 million',
 		'budget-1-2-juta'         => 'rp1 juta 2 juta 1 juta 1jt 2jt di bawah 2 juta dibawah 2 juta',
 		'budget-2-3-juta'         => 'rp2 juta 3 juta 2 juta 2jt 3jt di bawah 3 juta dibawah 3 juta',
@@ -86,7 +89,7 @@ function yk_sidx_cat_alias() {
 		'sympathy-condolences'    => 'sympathy condolences condolence funeral bunga duka cita dukacita belasungkawa turut berduka berduka rumah duka pemakaman',
 		'table-arrangements'      => 'table centrepiece table centerpiece table arrangement table arrangements rangkaian bunga meja rangkaian meja bunga meja vas bunga',
 		'tulips'                  => 'tulips tulip bunga tulip',
-		'valentine'               => 'valentine valentines hari valentine bunga valentine hadiah valentine',
+		'valentine'               => 'valentine valentines hari valentine bunga valentine hadiah valentine kado valentine',
 		'wedding-engagement'      => 'wedding engagement bridal bunga pernikahan nikah menikah kawinan lamaran tunangan pertunangan sangjit pengantin',
 	);
 }
@@ -243,7 +246,7 @@ function yk_sidx_build() {
 		}
 	}
 
-	$cats = array(); // term_id => [ nama, padanan + judul SEO ]
+	$cats = array(); // term_id => [ nama, padanan, slug, judul SEO ]
 	$anc  = array(); // term_id => [ id sendiri + induk ]
 	$rows = array();
 	foreach ( $ids as $id ) {
@@ -276,10 +279,8 @@ function yk_sidx_build() {
 				}
 				$extra = isset( $alias[ $t->slug ] ) ? $alias[ $t->slug ] : '';
 				$copy  = function_exists( 'yk_seo_copy' ) ? yk_seo_copy( $t->slug ) : null;
-				if ( $copy && ! empty( $copy[0] ) ) {
-					$extra .= ' ' . preg_replace( '/\|.*$/', '', $copy[0] ); // judul Google kategori tanpa "| Yulika Florist"
-				}
-				$cats[ $cid ] = array( html_entity_decode( $t->name, ENT_QUOTES | ENT_HTML5, 'UTF-8' ), trim( $extra . ' ' . str_replace( '-', ' ', $t->slug ) ), $t->slug );
+				$seo   = ( $copy && ! empty( $copy[0] ) ) ? trim( preg_replace( '/\|.*$/', '', $copy[0] ) ) : ''; // judul Google kategori tanpa "| Yulika Florist"
+				$cats[ $cid ] = array( html_entity_decode( $t->name, ENT_QUOTES | ENT_HTML5, 'UTF-8' ), trim( $extra . ' ' . str_replace( '-', ' ', $t->slug ) ), $t->slug, $seo );
 			}
 			if ( false !== strpos( $cats[ $cid ][2], 'hampers' ) ) {
 				$hamp = 1;
@@ -318,7 +319,7 @@ function yk_sidx_build() {
 
 	$c = array();
 	foreach ( $cats as $cid => $v ) {
-		$c[ $cid ] = array( $v[0], $v[1] );
+		$c[ $cid ] = array( $v[0], $v[1], $v[3] );
 	}
 	$g = array();
 	foreach ( $rules as $r ) {
@@ -428,8 +429,9 @@ add_action( 'wp_footer', function () {
 var SRC=<?php echo wp_json_encode( (string) $src ); ?>,API='/wp-json/yk/v1/sidx',VER=<?php echo wp_json_encode( YK_SIDX_VER ); ?>,KEY='yk_sidx_v2',TTL=108e5,IDX=null,LOADING=null;
 function norm(s){s=(s||'').toString().toLowerCase();try{s=s.normalize('NFD').replace(/[\u0300-\u036f]/g,'')}catch(e){}return s.replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim()}
 function prep(raw){var c=raw.c||{},g=raw.g||[],u=raw.u||'',all=norm(raw.all||'');
-return(raw.d||[]).map(function(r,o){var cats=(r[7]||[]).map(function(i){var x=c[i];return x?x[0]+' '+x[1]:''}).join(' ');
-return{id:r[0],n:r[1],u:r[2],p:+r[3]||0,i:r[4]?(/^https?:/.test(r[4])?r[4]:u+r[4]):'',h:r[5],o:o,nn:' '+norm(r[1])+' ',a:' '+norm(r[6]+' '+cats)+' ',x:' '+norm((r[8]||[]).map(function(i){return g[i]||''}).join(' '))+' '+all+' '}})}
+return(raw.d||[]).map(function(r,o){var ca='',cw='';(r[7]||[]).forEach(function(i){var x=c[i];if(x){ca+=' '+x[0]+' '+x[1];cw+=' '+(x[2]||'')}});
+/* nn = nama produk · s = nama SEO + caption + padanan kata dari nama · a = kategori + padanannya · w = judul SEO kategori (lemah) */
+return{id:r[0],n:r[1],u:r[2],p:+r[3]||0,i:r[4]?(/^https?:/.test(r[4])?r[4]:u+r[4]):'',h:r[5],o:o,nn:' '+norm(r[1])+' ',s:' '+norm(r[6]+' '+(r[8]||[]).map(function(i){return g[i]||''}).join(' '))+' ',a:' '+norm(ca)+' '+all+' ',w:' '+norm(cw)+' '}})}
 function get(url,opt){return fetch(url,opt).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){if(!j||!j.d||!j.d.length)throw 0;return j})}
 function load(){if(IDX)return Promise.resolve(IDX);if(LOADING)return LOADING;
 try{var c=JSON.parse(localStorage.getItem(KEY)||'null');if(c&&c.r&&c.r.v===VER&&Date.now()-c.t<TTL){IDX=prep(c.r);return Promise.resolve(IDX)}}catch(e){}
@@ -438,16 +440,21 @@ return LOADING}
 var STOP={untuk:1,buat:1,dan:1,and:1,'for':1,the:1,of:1,di:1,ke:1,yang:1,dengan:1,'with':1,a:1,an:1};
 var FIX={boquet:'bouquet',bouqet:'bouquet',bouquete:'bouquet',bouket:'bouquet',buqet:'buket',bucket:'buket',bukett:'buket',hampres:'hampers',hampes:'hampers',hempers:'hampers',parcell:'parcel',parsell:'parsel',chrismas:'christmas',christmast:'christmas',crismas:'christmas',xmass:'xmas',aniversary:'anniversary',anniversari:'anniversary',aniv:'anniv',wisudah:'wisuda',mawr:'mawar',angrek:'anggrek',lilly:'lily',tulib:'tulip',hidrangea:'hydrangea',ultha:'ultah',coklat:'cokelat',kondolen:'condolence',standingflower:'standing',flowerboard:'board',flowerbox:'box'};
 function toks(q){var t=norm(q).split(' ').filter(Boolean).map(function(k){return FIX[k]||k});var s=t.filter(function(k){return!STOP[k]});return s.length?s:t}
-function run(t,pre){var out=[],ph=t.length>1?' '+t.join(' '):'';
+function run(t,pre,weak){var out=[],ph=t.length>1?' '+t.join(' '):'';
 for(var j=0;j<IDX.length;j++){var x=IDX[j],s=0,ok=true;
-for(var i=0;i<t.length;i++){var k=(pre?' ':'')+t[i],inN=x.nn.indexOf(k)>-1,inA=inN||x.a.indexOf(k)>-1;
-if(!inA&&x.x.indexOf(k)<0){ok=false;break}
-s+=inN?3:(inA?2:1);if(x.nn.indexOf(' '+t[i])===0)s+=2;if(!x.h)s+=0.5}
+for(var i=0;i<t.length;i++){var k=(pre?' ':'')+t[i];
+if(x.nn.indexOf(k)>-1){s+=3;if(x.nn.indexOf(' '+t[i])===0)s+=2}
+else if(x.s.indexOf(k)>-1)s+=2;
+else if(x.a.indexOf(k)>-1)s+=1.5;
+else if(weak&&x.w.indexOf(k)>-1)s+=0.2;
+else{ok=false;break}
+if(!x.h)s+=0.5}
 if(!ok)continue;
-if(ph){if(x.nn.indexOf(ph)>-1)s+=6;else if(x.a.indexOf(ph)>-1)s+=4;else if(x.x.indexOf(ph)>-1)s+=2}
+if(ph){if(x.nn.indexOf(ph)>-1)s+=6;else if(x.s.indexOf(ph)>-1)s+=4;else if(x.a.indexOf(ph)>-1)s+=3;else if(weak&&x.w.indexOf(ph)>-1)s+=1}
 out.push({x:x,s:s})}
 return out}
-function search(q){var t=toks(q);if(!t.length||!IDX)return[];var r=run(t,true);if(!r.length)r=run(t,false);
+/* 1) semua kata cocok di nama / nama SEO / kategori · 2) boleh lewat judul SEO kategori · 3) cocok sebagian kata */
+function search(q){var t=toks(q);if(!t.length||!IDX)return[];var r=run(t,true,false);if(!r.length)r=run(t,true,true);if(!r.length)r=run(t,false,true);
 return r.sort(function(a,b){return((b.x.p>0)-(a.x.p>0))||(b.s-a.s)||(a.x.o-b.x.o)}).map(function(r){return r.x})}
 function rp(n){return n>0?'Rp'+Number(n).toLocaleString('id-ID'):'Tanya harga'}
 function esc(s){var d=document.createElement('div');d.textContent=s;return d.innerHTML}
