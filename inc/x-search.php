@@ -13,7 +13,7 @@
 //   jadi alamatnya diberi penanda jam (?h=) supaya perubahan produk sampai ke pengunjung paling lambat ±4 jam.
 // - Tiap produk: nama lengkap, nama SEO (yk_seo_kw / label otomatis), caption, kata kunci warna lama,
 //   semua kategori + induknya, nama SEO kategori (judul Google), padanan Indonesia <-> Inggris.
-// - Tingkat kecocokan: nama produk > nama SEO/caption/padanan kata > kategori > judul SEO kategori (hanya bila tak ada yang lebih tepat).
+// - Tingkat kecocokan: nama produk > padanan kata dari nama > nama SEO/caption/kata kunci foto > kategori > judul SEO kategori (hanya bila tak ada yang lebih tepat).
 // - Padanan kata dari nama produk (Red -> merah, Rose -> mawar, Bouquet -> buket, dst.) lewat yk_sidx_rules().
 // - File dibuat ulang otomatis saat produk/kategori disimpan, saat file ini di-deploy, dan 2x sehari.
 // - Produk musiman yang disembunyikan (x-musim-sembunyi.php) dan produk "hidden" tidak ikut.
@@ -31,7 +31,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'YK_SIDX_VER', '5' );
+define( 'YK_SIDX_VER', '6' );
 
 function yk_sidx_path() {
 	$u = wp_upload_dir( null, false );
@@ -575,14 +575,26 @@ function yk_sidx_build() {
 		$cap   = function_exists( 'yk_pv_caption' ) ? (string) yk_pv_caption( $p ) : ''; // caption (ikut di meta description)
 		$extra = trim( preg_replace( '/\s+/', ' ', $kw . ' ' . $cap . ' ' . $rest . ' ' . ( isset( $col[ $id ] ) ? $col[ $id ] : '' ) ) );
 
-		$base = ' ' . yk_sidx_norm( $full . ' ' . $extra ) . ' ';
-		$gi   = array();
+		/* padanan kata: $gn = terpicu oleh NAMA produk (lebih kuat), $gx = hanya oleh nama SEO / caption / kata kunci foto */
+		$nbase = ' ' . yk_sidx_norm( $full ) . ' ';
+		$xbase = ' ' . yk_sidx_norm( $extra ) . ' ';
+		$gn    = array();
+		$gx    = array();
 		foreach ( $trig as $i => $list ) {
+			$hit = 0;
 			foreach ( $list as $t ) {
-				if ( false !== strpos( $base, $t ) ) {
-					$gi[] = $i;
+				if ( false !== strpos( $nbase, $t ) ) {
+					$hit = 2;
 					break;
 				}
+				if ( ! $hit && false !== strpos( $xbase, $t ) ) {
+					$hit = 1;
+				}
+			}
+			if ( 2 === $hit ) {
+				$gn[] = $i;
+			} elseif ( 1 === $hit ) {
+				$gx[] = $i;
 			}
 		}
 
@@ -598,7 +610,7 @@ function yk_sidx_build() {
 		if ( 0 === strpos( $url, $home ) ) {
 			$url = substr( $url, strlen( $home ) );
 		}
-		$rows[] = array( (int) $id, $name, $url, (int) round( (float) $p->get_price() ), $img, $hamp, $extra, array_map( 'intval', array_keys( $cids ) ), $gi );
+		$rows[] = array( (int) $id, $name, $url, (int) round( (float) $p->get_price() ), $img, $hamp, $extra, array_map( 'intval', array_keys( $cids ) ), $gn, $gx );
 	}
 
 	$c = array();
@@ -714,8 +726,9 @@ var SRC=<?php echo wp_json_encode( (string) $src ); ?>,API='/wp-json/yk/v1/sidx'
 function norm(s){s=(s||'').toString().toLowerCase();try{s=s.normalize('NFD').replace(/[\u0300-\u036f]/g,'')}catch(e){}return s.replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim()}
 function prep(raw){var c=raw.c||{},g=raw.g||[],u=raw.u||'',all=norm(raw.all||'');
 return(raw.d||[]).map(function(r,o){var ca='',cw='';(r[7]||[]).forEach(function(i){var x=c[i];if(x){ca+=' '+x[0]+' '+x[1];cw+=' '+(x[2]||'')}});
-/* nn = nama produk · s = nama SEO + caption + padanan kata dari nama · a = kategori + padanannya · w = judul SEO kategori (lemah) */
-return{id:r[0],n:r[1],u:r[2],p:+r[3]||0,i:r[4]?(/^https?:/.test(r[4])?r[4]:u+r[4]):'',h:r[5],o:o,nn:' '+norm(r[1])+' ',s:' '+norm(r[6]+' '+(r[8]||[]).map(function(i){return g[i]||''}).join(' '))+' ',a:' '+norm(ca)+' '+all+' ',w:' '+norm(cw)+' '}})}
+function gg(l){return(l||[]).map(function(i){return g[i]||''}).join(' ')}
+/* nn = nama produk · m = padanan kata dari nama (Red Rose -> merah mawar) · s = nama SEO + caption + kata kunci foto + padanannya · a = kategori + padanannya · w = judul SEO kategori (lemah) */
+return{id:r[0],n:r[1],u:r[2],p:+r[3]||0,i:r[4]?(/^https?:/.test(r[4])?r[4]:u+r[4]):'',h:r[5],o:o,nn:' '+norm(r[1])+' ',m:' '+norm(gg(r[8]))+' ',s:' '+norm(r[6]+' '+gg(r[9]))+' ',a:' '+norm(ca)+' '+all+' ',w:' '+norm(cw)+' '}})}
 function get(url,opt){return fetch(url,opt).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){if(!j||!j.d||!j.d.length)throw 0;return j})}
 function load(){if(IDX)return Promise.resolve(IDX);if(LOADING)return LOADING;
 try{var c=JSON.parse(localStorage.getItem(KEY)||'null');if(c&&c.r&&c.r.v===VER&&Date.now()-c.t<TTL){IDX=prep(c.r);return Promise.resolve(IDX)}}catch(e){}
@@ -754,6 +767,7 @@ function run(t,mode,weak){var out=[],ph=t.length>1?' '+t.join(' '):'',full=' '+t
 for(var j=0;j<IDX.length;j++){var x=IDX[j],s=0,ok=true,f;
 for(var i=0;i<t.length;i++){var k=mode===2?t[i]:' '+t[i]+(mode===0&&i<t.length-1?' ':'');
 if(x.nn.indexOf(k)>-1){f=x.nn;s+=3;if(x.nn.indexOf(' '+t[i])===0)s+=2}
+else if(x.m.indexOf(k)>-1){f=x.m;s+=2.6}
 else if(x.s.indexOf(k)>-1){f=x.s;s+=2}
 else if(x.a.indexOf(k)>-1){f=x.a;s+=1.5}
 else if(weak&&x.w.indexOf(k)>-1){f=x.w;s+=0.2}
