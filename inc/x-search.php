@@ -9,7 +9,8 @@
 //
 // SEKARANG:
 // - Satu file statis wp-content/uploads/yk-sidx.json berisi 100% produk tampil (tanpa batas 200),
-//   disajikan langsung server tanpa PHP, disimpan di browser 3 jam.
+//   disajikan langsung server tanpa PHP, disimpan di browser 3 jam. Cloudflare menyimpan file statis 7 hari,
+//   jadi alamatnya diberi penanda jam (?h=) supaya perubahan produk sampai ke pengunjung paling lambat ±4 jam.
 // - Tiap produk: nama lengkap, nama SEO (yk_seo_kw / label otomatis), caption, kata kunci warna lama,
 //   semua kategori + induknya, nama SEO kategori (judul Google), padanan Indonesia <-> Inggris.
 // - Tingkat kecocokan: nama produk > nama SEO/caption/padanan kata > kategori > judul SEO kategori (hanya bila tak ada yang lebih tepat).
@@ -435,7 +436,7 @@ return{id:r[0],n:r[1],u:r[2],p:+r[3]||0,i:r[4]?(/^https?:/.test(r[4])?r[4]:u+r[4
 function get(url,opt){return fetch(url,opt).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){if(!j||!j.d||!j.d.length)throw 0;return j})}
 function load(){if(IDX)return Promise.resolve(IDX);if(LOADING)return LOADING;
 try{var c=JSON.parse(localStorage.getItem(KEY)||'null');if(c&&c.r&&c.r.v===VER&&Date.now()-c.t<TTL){IDX=prep(c.r);return Promise.resolve(IDX)}}catch(e){}
-LOADING=get(SRC,{cache:'no-cache',credentials:'omit'}).catch(function(){return get(API,{credentials:'omit'})}).then(function(raw){IDX=prep(raw);try{localStorage.setItem(KEY,JSON.stringify({t:Date.now(),r:raw}))}catch(e){}return IDX}).catch(function(){LOADING=null;return[]});
+LOADING=get(SRC+'?v='+VER+'&h='+Math.floor(Date.now()/36e5),{credentials:'omit'}).catch(function(){return get(API,{credentials:'omit'})}).then(function(raw){IDX=prep(raw);try{localStorage.setItem(KEY,JSON.stringify({t:Date.now(),r:raw}))}catch(e){}return IDX}).catch(function(){LOADING=null;return[]});
 return LOADING}
 var STOP={untuk:1,buat:1,dan:1,and:1,'for':1,the:1,of:1,di:1,ke:1,yang:1,dengan:1,'with':1,a:1,an:1};
 var FIX={boquet:'bouquet',bouqet:'bouquet',bouquete:'bouquet',bouket:'bouquet',buqet:'buket',bucket:'buket',bukett:'buket',hampres:'hampers',hampes:'hampers',hempers:'hampers',parcell:'parcel',parsell:'parsel',chrismas:'christmas',christmast:'christmas',crismas:'christmas',xmass:'xmas',aniversary:'anniversary',anniversari:'anniversary',aniv:'anniv',wisudah:'wisuda',mawr:'mawar',angrek:'anggrek',lilly:'lily',tulib:'tulip',hidrangea:'hydrangea',ultha:'ultah',coklat:'cokelat',kondolen:'condolence',standingflower:'standing',flowerboard:'board',flowerbox:'box'};
